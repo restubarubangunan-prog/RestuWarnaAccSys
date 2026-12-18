@@ -183,7 +183,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
 const msgOf=e=>String((e&&e.message)||e).replace(/^(Error|Exception):\s*/,'');
-const API_URL='PASTE_URL_DEPLOY_DI_SINI';
+const API_URL='https://script.google.com/macros/s/AKfycbwfoJshqNvvQpmR_QHQQ5lUwhgXjikADSDeKA_eaAiD6h0e2eiA/exec';
 const call=(fn,...a)=>(window.google&&google.script&&google.script.run)?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):
   fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);return j.data});
 if('serviceWorker' in navigator&&!window.google)navigator.serviceWorker.register('sw.js').catch(()=>{});

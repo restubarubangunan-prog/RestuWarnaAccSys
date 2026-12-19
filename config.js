@@ -1,0 +1,1 @@
+window.API_URL='PASTE_URL_DEPLOY_DI_SINI';

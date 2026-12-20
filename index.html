@@ -185,7 +185,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
     <div class="card" id="rCard" style="display:none">
       <div class="shotbar"><button class="sm" id="shotOff">&larr; Keluar tampilan screenshot</button></div>
       <div id="rOut"></div>
-      <div class="row noshot" style="margin-top:12px;flex-wrap:wrap"><button class="sm pri" id="prPrint">Cetak / Simpan laporan</button></div>
+      <div class="row noshot" style="margin-top:12px;flex-wrap:wrap"><button class="sm pri" id="prPrint">Cetak / Simpan laporan</button><button class="sm" id="prShare">Bagikan PDF (WhatsApp)</button></div>
       <div id="pdfLink" class="noshot" style="margin-top:8px"></div>
     </div>
   </section>
@@ -413,10 +413,25 @@ let lastRep=null;
 const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const tglIndo=iso=>parseInt(iso.slice(8,10),10)+' '+BLN[parseInt(iso.slice(5,7),10)-1]+' '+iso.slice(0,4);
 const repName=()=>'Laporan '+tglIndo(D.today);
+const namaLap=()=>(lapMode==='lr'?'Laba Rugi ':'Laporan ')+new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'long',year:'numeric'});
 $('#prPrint').onclick=()=>{
   if(!$('#rOut').innerHTML)return say('Tampilkan laporan dulu.',true);
   document.body.classList.remove('shot');
-  try{window.print()}catch(e){say('Cetak tidak didukung di browser ini. Buka lewat Chrome lalu coba lagi.',true)}
+  const t0=document.title;document.title=namaLap();   // judul halaman = nama file PDF bawaan
+  const back=()=>{document.title=t0};window.addEventListener('afterprint',back,{once:true});setTimeout(back,60000);
+  try{window.print()}catch(e){back();say('Cetak tidak didukung di browser ini. Buka lewat Chrome lalu coba lagi.',true)}
+};
+$('#prShare').onclick=async e=>{
+  if(!$('#rOut').innerHTML)return say('Tampilkan laporan dulu.',true);
+  const btn=e.target;btn.disabled=true;
+  try{
+    const r=await call('pdfBase64',pin,namaLap(),$('#rOut').innerHTML);
+    const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const file=new File([u],r.name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:r.name});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=r.name;document.body.appendChild(a);a.click();a.remove();say('PDF diunduh. Kirim dari folder Unduhan.')}
+  }catch(err){if(!err||err.name!=='AbortError')say(msgOf(err),true)}
+  finally{btn.disabled=false}
 };
 
 function head(title,r){

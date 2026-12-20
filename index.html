@@ -140,7 +140,6 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
       <div class="row"><div><label>Judul</label><input id="fkJudul"></div><div><label>Kertas</label><select id="fkKertas"><option>58mm</option><option>80mm</option><option>A4</option></select></div></div>
       <label>Catatan bawah</label><input id="fkFooter">
       <label><input type="checkbox" id="fkHarga"> Tampilkan harga satuan</label>
-      <label><input type="checkbox" id="fkBayar"> Tampilkan rincian pembayaran</label>
       <div class="row" style="margin-top:8px"><button id="fkPrev">Pratinjau</button><button class="pri" id="fkSave">Simpan tampilan</button></div></div>
     <div class="card"><h2>Retur penjualan</h2>
       <button class="sm" id="rtLoad">Muat nota 30 hari terakhir</button>
@@ -319,11 +318,9 @@ const fkc=()=>Object.assign({},FK0,(D&&D.fakturCfg)||{});
 function fkHtml(f,c){
   const rows=f.lines.map(l=>'<div class="fki"><div>'+esc(l.name)+(l.qty<0?' <i>(retur)</i>':'')+'</div><div class="r">'+l.qty+(l.unit?' '+esc(l.unit):'')+'</div>'+(c.harga?'<div class="r">@'+nf(l.price)+'</div>':'<div></div>')+'<div class="fkj">'+nf(l.qty*l.price)+'</div></div>').join('');
   const row=(a,b)=>'<div class="fkr"><span>'+a+'</span><span>'+b+'</span></div>';
-  let pay='';
-  if(c.bayar){pay=f.total<0?(row('CASH dikembalikan',nf(-f.cash))+row('BSI dikembalikan',nf(-f.bsi))):(row('CASH',nf(f.cash))+row('BSI',nf(f.bsi))+(f.sisa>0.5?row('<b>Piutang</b>','<b>'+nf(f.sisa)+'</b>'):''))}
   return '<div class="c"><b>'+esc(c.nama)+'</b><br>'+esc(c.alamat)+(c.telp?'<br>'+esc(c.telp):'')+'</div><hr><div class="c"><b>'+esc(c.judul)+'</b></div>'+
     row('No',esc(f.id))+row('Tanggal',esc(f.tgl))+(f.pel?row('Pelanggan',esc(f.pel)):'')+'<hr>'+rows+'<hr>'+
-    (f.ongkir>0?row('Jasa Antar',rp(f.ongkir)):'')+row('<b>TOTAL</b>','<b>'+rp(f.total)+'</b>')+pay+(c.footer?'<hr><div class="c">'+esc(c.footer)+'</div>':'');
+    (f.ongkir>0?row('Jasa Antar',rp(f.ongkir)):'')+row('<b>TOTAL</b>','<b>'+rp(f.total)+'</b>')+(c.footer?'<hr><div class="c">'+esc(c.footer)+'</div>':'');
 }
 function fkOpen(f,c){
   c=c||fkc();const old=document.getElementById('fkOv');if(old)old.remove();
@@ -337,8 +334,8 @@ function fkOpen(f,c){
 window.addEventListener('afterprint',()=>document.body.classList.remove('pfk'));
 async function cetakNota(id){try{fkOpen(await call('fakturNota',pin,id))}catch(e){say(msgOf(e),true)}}
 $('#printLast').onclick=()=>{const s=(D.recent||[]).find(x=>!x.batal);s?cetakNota(s.id):say('Belum ada nota.',true)};
-function fkForm(){return{nama:$('#fkNama').value,alamat:$('#fkAlamat').value,telp:$('#fkTelp').value,judul:$('#fkJudul').value,footer:$('#fkFooter').value,kertas:$('#fkKertas').value,harga:$('#fkHarga').checked,bayar:$('#fkBayar').checked}}
-function fkFill(){const c=fkc();$('#fkNama').value=c.nama;$('#fkAlamat').value=c.alamat;$('#fkTelp').value=c.telp;$('#fkJudul').value=c.judul;$('#fkFooter').value=c.footer;$('#fkKertas').value=c.kertas;$('#fkHarga').checked=!!c.harga;$('#fkBayar').checked=!!c.bayar}
+function fkForm(){return{nama:$('#fkNama').value,alamat:$('#fkAlamat').value,telp:$('#fkTelp').value,judul:$('#fkJudul').value,footer:$('#fkFooter').value,kertas:$('#fkKertas').value,harga:$('#fkHarga').checked}}
+function fkFill(){const c=fkc();$('#fkNama').value=c.nama;$('#fkAlamat').value=c.alamat;$('#fkTelp').value=c.telp;$('#fkJudul').value=c.judul;$('#fkFooter').value=c.footer;$('#fkKertas').value=c.kertas;$('#fkHarga').checked=!!c.harga}
 $('#fkPrev').onclick=()=>fkOpen({id:'CONTOH-001',tgl:'19/12/26 10:00',pel:'Budi',lines:[{name:'Cat contoh 1 kg',qty:2,unit:'pail',price:50000},{name:'Kuas 2 inci',qty:-1,unit:'pcs',price:15000}],ongkir:10000,total:95000,cash:85000,bsi:0,sisa:0},Object.assign({},FK0,fkForm()));
 $('#fkSave').onclick=e=>act(e.target,()=>call('simpanFakturCfg',pin,fkForm()),'Tampilan faktur tersimpan.');
 let opn=[],RT=[];

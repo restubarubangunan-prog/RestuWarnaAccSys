@@ -56,6 +56,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
 .fkp table{width:100%;border-collapse:collapse}.fkp td{padding:2px 0;vertical-align:top}.fkp .r{text-align:right}
 .fkp .c{text-align:center}.fkp hr{border:0;border-top:1px dashed #000;margin:6px 0}.fkp .fkr{display:flex;justify-content:space-between}
 .fki{display:grid;grid-template-columns:1fr auto auto;column-gap:16px;padding:3px 0}.fki .r{text-align:right;white-space:nowrap}.fkj{grid-column:1/-1;text-align:right}
+#saldo{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}#saldo>div.tot2{grid-column:1/-1}#saldo b{white-space:nowrap}
 @media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:0!important}}
 </style>
 </head>
@@ -125,9 +126,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
   </section>
 
   <section id="p-kas" class="hide adm">
-    <div class="card"><h2>Saldo kas</h2><div class="big" id="saldo"></div>
-      <div class="row" style="margin-top:10px"><div><label>Saldo awal CASH</label><input id="sCash" type="number" inputmode="numeric"></div>
-      <div><label>Saldo awal BSI</label><input id="sBsi" type="number" inputmode="numeric"></div><button class="sm fx" id="sSave">Simpan</button></div></div>
+    <div class="card"><h2>Saldo kas</h2><div class="big" id="saldo"></div></div>
 
     <div class="card"><h2>Piutang belum dibayar</h2><div class="tot" id="piTot">Rp 0</div><div id="piList" style="margin-top:6px"></div></div>
     <div class="card" id="plCard"><h2>Terima pelunasan piutang</h2>
@@ -187,7 +186,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
     <div class="card" id="rCard" style="display:none">
       <div class="shotbar"><button class="sm" id="shotOff">&larr; Keluar tampilan screenshot</button></div>
       <div id="rOut"></div>
-      <div class="row noshot" style="margin-top:12px;flex-wrap:wrap"><button class="sm" id="shotOn">Tampilan screenshot</button><button class="sm pri" id="prPrint">Cetak / Simpan PDF</button><button class="sm" id="prDrive">PDF ke Drive</button></div>
+      <div class="row noshot" style="margin-top:12px;flex-wrap:wrap"><button class="sm pri" id="prPrint">Cetak / Simpan laporan</button></div>
       <div id="pdfLink" class="noshot" style="margin-top:8px"></div>
     </div>
   </section>
@@ -369,7 +368,6 @@ const hintFor=(inp,out)=>{$(inp).addEventListener('input',()=>{const it=D&&itemO
 hintFor('#hpItem','#hpHint');
 $('#nbSave').onclick=async e=>{const n=$('#nbName').value.trim();if(!n)return say('Isi nama barang.',true);
   if(await act(e.target,()=>call('tambahBarang',pin,n,+$('#nbQty').value||0,+$('#nbHpp').value||0,$('#nbSat').value),'Barang ditambahkan.'))clear('#nbName','#nbQty','#nbHpp','#nbSat')};
-$('#sSave').onclick=e=>act(e.target,()=>call('setSaldoAwal',pin,+$('#sCash').value||0,+$('#sBsi').value||0),'Saldo awal tersimpan.');
 $('#mJenis').onchange=fillKat;
 function fillKat(){if(!D||!D.kategori)return;const cur=$('#mKat').value,L=D.kategori[$('#mJenis').value==='in'?'masuk':'keluar'];
   $('#mKat').innerHTML=L.map(k=>'<option>'+esc(k)+'</option>').join('');if(L.includes(cur))$('#mKat').value=cur}
@@ -414,8 +412,6 @@ async function faktur(jenis){
     s.onchange=show;show()}catch(e){say(msgOf(e),true)}
 }
 $('#fjGo').onclick=()=>faktur('jual');$('#fbGo').onclick=()=>faktur('beli');$('#rGo').onclick=()=>{$('#fkPick').classList.add('hide');runLap('lr')};
-$('#shotOn').onclick=()=>{document.body.classList.add('shot');window.scrollTo(0,0)};
-$('#shotOff').onclick=()=>document.body.classList.remove('shot');
 let lastRep=null;
 const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const tglIndo=iso=>parseInt(iso.slice(8,10),10)+' '+BLN[parseInt(iso.slice(5,7),10)-1]+' '+iso.slice(0,4);
@@ -423,14 +419,7 @@ const repName=()=>'Laporan '+tglIndo(D.today);
 $('#prPrint').onclick=()=>{
   if(!$('#rOut').innerHTML)return say('Tampilkan laporan dulu.',true);
   document.body.classList.remove('shot');
-  try{window.print()}catch(e){say('Cetak tidak didukung di browser ini. Pakai tombol "PDF ke Drive".',true)}
-};
-$('#prDrive').onclick=async()=>{
-  if(!$('#rOut').innerHTML)return say('Tampilkan laporan dulu.',true);
-  const b=$('#prDrive');b.disabled=true;b.textContent='Membuat PDF...';$('#pdfLink').textContent='';
-  try{const r=await call('pdfLaporan',pin,repName(),$('#rOut').innerHTML);
-    $('#pdfLink').innerHTML='<a href="'+esc(r.url)+'" target="_blank" rel="noopener"><b>Buka PDF: '+esc(r.name)+'</b></a><div class="mut">Tersimpan di Google Drive, folder "Laporan Kasir". Buka lalu pilih menu &#8942; &gt; Download untuk menyimpan ke HP.</div>'}
-  catch(e){say(msgOf(e),true)}finally{b.disabled=false;b.textContent='PDF ke Drive'}
+  try{window.print()}catch(e){say('Cetak tidak didukung di browser ini. Buka lewat Chrome lalu coba lagi.',true)}
 };
 
 function head(title,r){
@@ -453,6 +442,7 @@ function htmlRekap(r){
     sm('Pelunasan piutang diterima',rp(r.pelunasan))+sm('Uang masuk lain',rp(r.masukLain))+sm('Pengeluaran',rp(r.totalKeluar),'sum')+
     sm('Perubahan kas CASH',rp(r.bersih.CASH),'sum')+sm('Perubahan kas BSI',rp(r.bersih.BSI),'sum')+'</table>'+
     '<div class="mut" style="padding:2px 6px">Perubahan kas = uang masuk dikurangi uang keluar pada periode ini.</div>';
+  if(r.saldo)h+=sec('SALDO KAS SAAT LAPORAN DICETAK ('+new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})+')')+'<table class="rt">'+sm('Saldo CASH',rp(r.saldo.CASH))+sm('Saldo BSI',rp(r.saldo.BSI))+sm('Total saldo',rp(r.saldo.CASH+r.saldo.BSI),'sum')+'</table>';
   if(r.hari.length>1)h+=sec('PENJUALAN PER HARI')+tb([['Tanggal'],['Nota',1],['Penjualan',1]],r.hari.map(x=>[dmy(x.tgl),x.nota,nf(x.jual)]),['Total',r.nota,nf(r.jual)]);
   h+=sec('BARANG TERJUAL ('+r.barang.length+' jenis)');
   h+=r.barang.length?tb([['Barang'],['Qty',1],['Total',1]],r.barang.map(b=>[esc(b.name),b.qty+(b.unit?' '+esc(b.unit):''),nf(b.total)]),['Total','',nf(r.barangTotal)]):none('Tidak ada penjualan.');
@@ -507,9 +497,7 @@ function render(){
   if(!D.recent.length)r.innerHTML='<div class="mut">Belum ada penjualan.</div>';
   if(D.role!=='admin')return;
   // kas
-  $('#saldo').innerHTML=['CASH','BSI'].map(k=>'<div><span class="mut">'+k+'</span><b class="'+(D.saldo[k]<0?'bad':'')+'">'+rp(D.saldo[k])+'</b></div>').join('')+'<div><span class="mut">TOTAL</span><b class="'+(D.saldo.CASH+D.saldo.BSI<0?'bad':'')+'">'+rp(D.saldo.CASH+D.saldo.BSI)+'</b></div>';
-  if(document.activeElement!==$('#sCash'))$('#sCash').value=D.awal.CASH;
-  if(document.activeElement!==$('#sBsi'))$('#sBsi').value=D.awal.BSI;
+  $('#saldo').innerHTML=['CASH','BSI'].map(k=>'<div><span class="mut">'+k+'</span><b class="'+(D.saldo[k]<0?'bad':'')+'">'+rp(D.saldo[k])+'</b></div>').join('')+'<div class="tot2"><span class="mut">TOTAL SALDO</span><b class="'+(D.saldo.CASH+D.saldo.BSI<0?'bad':'')+'">'+rp(D.saldo.CASH+D.saldo.BSI)+'</b></div>';
   fillKat();
   // piutang
   $('#piTot').textContent=rp(D.piutang.reduce((a,p)=>a+p.sisa,0));

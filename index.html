@@ -484,7 +484,7 @@ function htmlLR(r){
 /* ---------- tampilan ---------- */
 function drawStok(){
   const f=($('#q').value||'').toLowerCase().trim(),adm=D.role==='admin';
-  const L=D.items.filter(i=>!f||i.name.toLowerCase().includes(f));
+  const L=D.items.filter(i=>!f||i.name.toLowerCase().includes(f)).sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true,sensitivity:'base'}));
   $('#stokTbl').innerHTML='<table><tr><th>Barang</th><th class="n">Stok</th><th class="n adm">HPP</th></tr>'+L.map(i=>'<tr class="'+(i.stock<=5?'low':'')+'"><td>'+esc(i.name)+'</td><td class="n">'+i.stock+(i.satuan?' <span class="mut">'+esc(i.satuan)+'</span>':'')+'</td><td class="n adm">'+(i.hpp>0?Math.round(i.hpp).toLocaleString('id-ID'):'<span class="amb">kosong</span>')+'</td></tr>').join('')+'</table>'+(L.length?'':'<div class="mut">Tidak ada barang.</div>')+'<div class="mut" style="margin-top:6px">'+L.length+' dari '+D.items.length+' barang</div>';
 }
 function dflt(sel,v){const e=$(sel);e.max=D.today;if(!e.value)e.value=v||D.today}

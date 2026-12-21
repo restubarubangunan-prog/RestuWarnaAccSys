@@ -86,6 +86,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
       <div class="mut" style="margin-top:12px">Total belanja</div><div class="tot" id="total">Rp 0</div>
       <label>Pelanggan (wajib jika belum lunas)</label><input id="pel" list="dlc" autocomplete="off" placeholder="Nama pelanggan">
       <label>Jasa antar (Rp, kosongkan jika tidak ada)</label><input id="ongkir" type="number" inputmode="numeric" min="0">
+      <div class="row"><div><label>Diskon / pembulatan (Rp)</label><input id="adj" type="number" inputmode="decimal" min="0"></div><div><label>Jenis</label><select id="adjT"><option value="-">Potongan (−)</option><option value="+">Tambahan (+)</option></select></div></div>
       <div class="row"><div><label>Bayar CASH (Rp)</label><input id="cash" type="number" inputmode="numeric" min="0"></div>
       <div><label>Bayar BSI (Rp)</label><input id="bsi" type="number" inputmode="numeric" min="0"></div></div>
       <div id="chk" class="mut" style="margin:8px 0"></div>
@@ -103,10 +104,11 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
         <label>Supplier</label><input id="fbSup" list="dls" autocomplete="off">
         <div class="row"><div><label>No. faktur</label><input id="fbNo"></div><div><label>Tanggal</label><input id="fbTgl" type="date"></div></div>
         <label>Barang</label><input id="fbItem" list="dl" autocomplete="off" placeholder="Ketik nama barang">
-        <div class="row"><div><label>Qty</label><input id="fbQty" type="number" inputmode="decimal"></div><div><label>Harga beli satuan</label><input id="fbHB" type="number" inputmode="numeric"></div></div>
+        <div class="row"><div><label>Qty</label><input id="fbQty" type="number" inputmode="decimal"></div><div><label>Harga beli satuan</label><input id="fbHB" type="number" inputmode="decimal"></div></div>
         <button class="sm" id="fbAdd">+ Masukkan ke faktur</button>
         <div id="fbList" style="margin-top:8px"></div>
-        <div class="row"><div><label>Dibayar sekarang (0 = hutang)</label><input id="fbBayar" type="number" inputmode="numeric"></div><div><label>Dari kas</label><select id="fbKas"><option>CASH</option><option>BSI</option></select></div></div>
+        <div class="row"><div><label>Diskon / pembulatan (Rp)</label><input id="fbAdj" type="number" inputmode="decimal" min="0"></div><div><label>Jenis</label><select id="fbAdjT"><option value="-">Potongan (−)</option><option value="+">Tambahan (+)</option></select></div></div>
+        <div class="row"><div><label>Dibayar sekarang (0 = hutang)</label><input id="fbBayar" type="number" inputmode="decimal"></div><div><label>Dari kas</label><select id="fbKas"><option>CASH</option><option>BSI</option></select></div></div>
         <label>Jatuh tempo (jika belum lunas)</label><input id="fbTempo" type="date">
         <button class="pri full" id="fbSave" style="margin-top:8px">Simpan faktur</button></div>
       <div class="card"><h2>Stok opname</h2>
@@ -154,7 +156,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
       <button class="pri full" id="slSave" style="margin-top:8px">Simpan saldo lama</button></div>
     <div class="card"><h2>Hutang ke supplier</h2><div class="tot" id="htTot"></div><div id="htList"></div>
       <label>Faktur</label><select id="htId"></select>
-      <div class="row"><div><label>Nominal cicilan</label><input id="htAmt" type="number" inputmode="numeric"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
+      <div class="row"><div><label>Nominal cicilan</label><input id="htAmt" type="number" inputmode="decimal"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
       <label>Tanggal bayar</label><input id="htTgl" type="date">
       <button class="pri full" id="htSave" style="margin-top:8px">Bayar hutang</button></div>
     <div class="card"><h2>Data pelanggan &amp; supplier</h2>
@@ -196,7 +198,7 @@ body.shot .shotbar{display:block;margin-bottom:8px}body.shot main{padding-bottom
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+const rp=n=>'Rp '+(Math.round(n*100)/100).toLocaleString('id-ID',{maximumFractionDigits:2});
 const msgOf=e=>String((e&&e.message)||e).replace(/^(Error|Exception):\s*/,'');
 const call=(fn,...a)=>(window.google&&google.script&&google.script.run)?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):
   fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);return j.data});
@@ -251,18 +253,24 @@ function drawLines(){
     const hint=document.createElement('div');hint.className='mut';
     const showHint=()=>{const it=itemOf(l.name);hint.textContent=it?('Satuan: '+(it.satuan||'-')+' \u00b7 stok '+it.stock+(it.satuan?' '+it.satuan:'')):''};
     const s=document.createElement('input');s.setAttribute('list','dl');s.placeholder='Ketik / pilih barang';s.autocomplete='off';s.onfocus=()=>s.select();
-    const q=document.createElement('input');q.type='number';q.inputMode='numeric';q.step='any';q.placeholder='Qty';
+    const q=document.createElement('input');q.type='number';q.inputMode='decimal';q.step='any';q.placeholder='Qty';
     const p=document.createElement('input');p.type='number';p.inputMode='numeric';p.min='0';p.placeholder='Harga';
     const x=document.createElement('button');x.className='sm';x.textContent='×';x.title='Hapus baris';
     s.value=l.raw||l.name;q.value=l.qty;p.value=l.price;
     s.oninput=()=>{const it=itemOf(s.value);l.name=it?it.name:'';l.raw=s.value;showHint();
       if(it&&it.price!==''&&l.price===''){l.price=it.price;p.value=it.price}calc()};
-    q.oninput=()=>{l.qty=q.value;calc()};p.oninput=()=>{l.price=p.value;calc()};
+    const m=document.createElement('button');m.type='button';m.className='sm';
+    const mark=()=>{const neg=+q.value<0;m.textContent=neg?'\u21a9 Retur (ketuk untuk batal)':'\u00b1 Jadikan retur';q.style.color=neg?'#e5534b':''};
+    m.onclick=()=>{const v=+q.value;if(!v){say('Isi qty dulu, lalu ketuk tombol ini.',true);return}q.value=String(-v);l.qty=q.value;mark();calc()};
+    q.oninput=()=>{l.qty=q.value;mark();calc()};p.oninput=()=>{l.price=p.value;calc()};
     x.onclick=()=>{cart.splice(i,1);if(!cart.length)cart=[blankLine()];drawLines();calc()};
-    d.append(s,q,p,x);showHint();wrap.append(d,hint);box.appendChild(wrap);
+    d.append(s,q,p,x);showHint();mark();
+    const foot=document.createElement('div');foot.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';foot.append(hint,m);
+    wrap.append(d,foot);box.appendChild(wrap);
   });
 }
-const cartTotal=()=>cart.reduce((a,l)=>a+(+l.qty||0)*(+l.price||0),0)+(+$('#ongkir').value||0);
+const adjVal=()=>($('#adjT').value==='-'?-1:1)*(+$('#adj').value||0);
+const cartTotal=()=>cart.reduce((a,l)=>a+(+l.qty||0)*(+l.price||0),0)+(+$('#ongkir').value||0)+adjVal();
 function calc(){
   if(!D)return;
   const t=cartTotal(),c=+$('#cash').value||0,b=+$('#bsi').value||0,diff=c+b-t;
@@ -283,33 +291,35 @@ function calc(){
   $('#save').disabled=!(any&&!half&&!over&&((t>0&&diff<=0&&(!needPel||pel))||(t===0&&!(c+b))||(t<0&&Math.abs(c+b+t)<0.5))&&tgl&&tgl<=D.today);
 }
 $('#addLine').onclick=()=>{cart.push(blankLine());drawLines()};
-$('#ongkir').oninput=$('#cash').oninput=$('#bsi').oninput=$('#pel').oninput=$('#tgl').oninput=calc;
+$('#adj').oninput=$('#adjT').onchange=$('#ongkir').oninput=$('#cash').oninput=$('#bsi').oninput=$('#pel').oninput=$('#tgl').oninput=calc;
 $('#allCash').onclick=()=>{$('#cash').value=Math.abs(cartTotal())||'';$('#bsi').value='';calc()};
 $('#allBsi').onclick=()=>{$('#bsi').value=Math.abs(cartTotal())||'';$('#cash').value='';calc()};
 $('#noPay').onclick=()=>{clear('#cash','#bsi');calc()};
 $('#q').oninput=()=>{if(D)drawStok()};
 $('#save').onclick=async()=>{
   const sg=cartTotal()<0?-1:1,lines=cart.filter(l=>l.name&&+l.qty).map(l=>({name:l.name,qty:+l.qty,price:+l.price||0}));
-  const rec={tanggal:$('#tgl').value,pelanggan:$('#pel').value.trim(),lines,ongkir:+$('#ongkir').value||0,cash:sg*(+$('#cash').value||0),bsi:sg*(+$('#bsi').value||0)};
+  const rec={tanggal:$('#tgl').value,pelanggan:$('#pel').value.trim(),lines,ongkir:+$('#ongkir').value||0,adj:adjVal(),cash:sg*(+$('#cash').value||0),bsi:sg*(+$('#bsi').value||0)};
   const b=$('#save');b.textContent='Menyimpan...';
   const ok=await act(b,()=>call('simpanPenjualan',pin,rec),'Penjualan tersimpan.');
   b.textContent='Simpan penjualan';
-  if(ok){cart=[blankLine()];clear('#cash','#bsi','#pel','#ongkir');$('#tgl').value=D.today;drawLines();calc()}
+  if(ok){cart=[blankLine()];clear('#cash','#bsi','#pel','#ongkir','#adj');$('#tgl').value=D.today;drawLines();calc()}
 };
 
 /* ---------- form admin ---------- */
+const fbAdjVal=()=>($('#fbAdjT').value==='-'?-1:1)*(+$('#fbAdj').value||0);
 let beli=[];
 function drawBeli(){
   const box=$('#fbList');box.textContent='';
   beli.forEach((l,i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span>'+esc(l.name)+'<br><span class="mut">'+l.qty+' × '+rp(l.price)+'</span></span>';
     const x=document.createElement('button');x.className='sm';x.textContent='×';x.onclick=()=>{beli.splice(i,1);drawBeli()};d.appendChild(x);box.appendChild(d)});
-  if(beli.length)box.insertAdjacentHTML('beforeend','<b>Total '+rp(beli.reduce((a,l)=>a+l.qty*l.price,0))+'</b>');
+  if(beli.length){const sb=beli.reduce((a,l)=>a+l.qty*l.price,0),aj=fbAdjVal();box.insertAdjacentHTML('beforeend','<div class="mut">Subtotal '+rp(sb)+(aj?' · '+(aj<0?'Potongan -':'Tambahan +')+rp(Math.abs(aj)):'')+'</div><b>Total faktur '+rp(sb+aj)+'</b>')}
 }
 $('#fbAdd').onclick=()=>{const n=$('#fbItem').value.trim(),q=+$('#fbQty').value,p=+$('#fbHB').value;
   if(!itemOf(n)||!(q>0)||!(p>0))return say('Pilih barang, isi qty dan harga beli.',true);
   beli.push({name:n,qty:q,price:p});clear('#fbItem','#fbQty','#fbHB');drawBeli()};
+$('#fbAdj').oninput=$('#fbAdjT').onchange=drawBeli;
 $('#fbSave').onclick=async e=>{if(!beli.length)return say('Belum ada barang di faktur.',true);
-  if(await act(e.target,()=>call('simpanPembelian',pin,{supplier:$('#fbSup').value,noFaktur:$('#fbNo').value,tanggal:$('#fbTgl').value,bayar:$('#fbBayar').value,kas:$('#fbKas').value,tempo:$('#fbTempo').value,lines:beli}),'Faktur tersimpan.')){beli=[];drawBeli();clear('#fbSup','#fbNo','#fbBayar','#fbTempo')}};
+  if(await act(e.target,()=>call('simpanPembelian',pin,{supplier:$('#fbSup').value,noFaktur:$('#fbNo').value,tanggal:$('#fbTgl').value,bayar:$('#fbBayar').value,kas:$('#fbKas').value,tempo:$('#fbTempo').value,adj:fbAdjVal(),lines:beli}),'Faktur tersimpan.')){beli=[];drawBeli();clear('#fbSup','#fbNo','#fbBayar','#fbTempo','#fbAdj')}};
 $('#htSave').onclick=async e=>{const a=+$('#htAmt').value;if(!$('#htId').value||!(a>0))return say('Pilih faktur dan isi nominal.',true);
   if(await act(e.target,()=>call('bayarHutang',pin,$('#htId').value,$('#htKas').value,a,$('#htTgl').value),'Pembayaran tersimpan.'))clear('#htAmt')};
 $('#kSave').onclick=async e=>{if(await act(e.target,()=>call('simpanKontak',pin,$('#kJenis').value,$('#kNama').value,$('#kHp').value,$('#kAl').value),'Kontak tersimpan.'))clear('#kNama','#kHp','#kAl')};
@@ -320,7 +330,7 @@ function fkHtml(f,c){
   const row=(a,b)=>'<div class="fkr"><span>'+a+'</span><span>'+b+'</span></div>';
   return '<div class="c"><b>'+esc(c.nama)+'</b><br>'+esc(c.alamat)+(c.telp?'<br>'+esc(c.telp):'')+'</div><hr><div class="c"><b>'+esc(c.judul)+'</b></div>'+
     row('No',esc(f.id))+row('Tanggal',esc(f.tgl))+(f.pel?row('Pelanggan',esc(f.pel)):'')+'<hr>'+rows+'<hr>'+
-    (f.ongkir>0?row('Jasa Antar',rp(f.ongkir)):'')+row('<b>TOTAL</b>','<b>'+rp(f.total)+'</b>')+(c.footer?'<hr><div class="c">'+esc(c.footer)+'</div>':'');
+    (f.ongkir>0?row('Jasa Antar',rp(f.ongkir)):'')+(f.adj?row(f.adj<0?'Diskon':'Pembulatan',f.adj<0?'-'+rp(-f.adj):rp(f.adj)):'')+row('<b>TOTAL</b>','<b>'+rp(f.total)+'</b>')+(c.footer?'<hr><div class="c">'+esc(c.footer)+'</div>':'');
 }
 function fkOpen(f,c){
   c=c||fkc();const old=document.getElementById('fkOv');if(old)old.remove();
@@ -379,7 +389,7 @@ const pad2=n=>String(n).padStart(2,'0');
 const isoD=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const dmy=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4);
 const per=(a,b)=>a===b?dmy(a):dmy(a)+' \u2013 '+dmy(b);
-const nf=n=>Math.round(n).toLocaleString('id-ID');
+const nf=n=>(Math.round(n*100)/100).toLocaleString('id-ID',{maximumFractionDigits:2});
 let lapMode='rekap';
 try{$('#rToko').value=localStorage.getItem('ktoko')||''}catch(e){}
 $('#rToko').oninput=()=>{try{localStorage.setItem('ktoko',$('#rToko').value)}catch(e){}};

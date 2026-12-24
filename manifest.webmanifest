@@ -1,11 +1,11 @@
 {
  "name": "Laporan Toko",
- "short_name": "RestuWarnaAccSys",
+ "short_name": "Toko",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#ffffff",
- "theme_color": "#1f5fbf",
+ "theme_color": "#eef2f8",
  "icons": [
   {
    "src": "icon-192.png",

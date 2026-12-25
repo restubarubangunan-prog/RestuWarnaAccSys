@@ -1,4 +1,4 @@
-const C='toko-v14',F=['./','index.html','manifest.webmanifest','icon-192.png'];
+const C='toko-v15',F=['./','index.html','manifest.webmanifest','icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 // Hanya file aplikasi yang di-cache. Data (POST ke Apps Script) selalu langsung ke server.

@@ -126,7 +126,8 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
         <div class="row"><div><label>No. faktur</label><input id="fbNo"></div><div><label>Tanggal</label><input id="fbTgl" type="date"></div></div>
         <label>Barang</label><input id="fbItem" list="dl" autocomplete="off" placeholder="Ketik nama barang">
         <div class="row"><div><label>Qty</label><input id="fbQty" type="number" inputmode="decimal"></div><div><label>Harga beli satuan</label><input id="fbHB" type="number" inputmode="decimal"></div></div>
-        <button class="sm" id="fbAdd">+ Masukkan ke faktur</button>
+        <div class="row"><button class="sm fx" id="fbAdd">+ Masukkan ke faktur</button><button class="sm fx" type="button" id="fbNeg">± Jadikan retur</button></div>
+        <div class="mut" style="margin-top:4px">Qty minus = retur ke supplier. Harga otomatis memakai pembelian terakhir bila dikosongkan.</div>
         <div id="fbList" style="margin-top:8px"></div>
         <div class="row"><div><label>Diskon / pembulatan (Rp)</label><input id="fbAdj" type="number" inputmode="decimal" min="0"></div><div><label>Jenis</label><select id="fbAdjT"><option value="-">Potongan (−)</option><option value="+">Tambahan (+)</option></select></div></div>
         <div class="row"><div><label>Dibayar sekarang (0 = hutang)</label><input id="fbBayar" type="number" inputmode="decimal"></div><div><label>Dari kas</label><select id="fbKas"><option>CASH</option><option>BSI</option></select></div></div>
@@ -341,18 +342,31 @@ $('#save').onclick=async()=>{
 /* ---------- form admin ---------- */
 const fbAdjVal=()=>($('#fbAdjT').value==='-'?-1:1)*(+$('#fbAdj').value||0);
 let beli=[];
+const pr=l=>l.est||l.price;
 function drawBeli(){
   const box=$('#fbList');box.textContent='';
-  beli.forEach((l,i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span>'+esc(l.name)+'<br><span class="mut">'+l.qty+' × '+rp(l.price)+'</span></span>';
-    const x=document.createElement('button');x.className='sm';x.textContent='×';x.onclick=()=>{beli.splice(i,1);drawBeli()};d.appendChild(x);box.appendChild(d)});
-  if(beli.length){const sb=beli.reduce((a,l)=>a+l.qty*l.price,0),aj=fbAdjVal();box.insertAdjacentHTML('beforeend','<div class="mut">Subtotal '+rp(sb)+(aj?' · '+(aj<0?'Potongan -':'Tambahan +')+rp(Math.abs(aj)):'')+'</div><b>Total faktur '+rp(sb+aj)+'</b>')}
+  beli.forEach((l,i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span>'+esc(l.name)+'<br><span class="'+(l.qty<0?'bad':'mut')+'">'+(l.qty<0?'Retur \u00b7 ':'')+l.qty+' \u00d7 '+rp(pr(l))+(l.auto?' (harga beli terakhir)':'')+'</span></span>';
+    const x=document.createElement('button');x.className='sm';x.textContent='\u00d7';x.onclick=()=>{beli.splice(i,1);drawBeli()};d.appendChild(x);box.appendChild(d)});
+  if(!beli.length)return;
+  const buy=beli.filter(l=>l.qty>0).reduce((a,l)=>a+l.qty*pr(l),0),ret=-beli.filter(l=>l.qty<0).reduce((a,l)=>a+l.qty*pr(l),0),aj=fbAdjVal(),tot=buy+aj-ret;
+  let t='<div class="mut">Pembelian '+rp(buy)+(aj?' \u00b7 '+(aj<0?'Potongan -':'Tambahan +')+rp(Math.abs(aj)):'')+(ret?' \u00b7 Retur -'+rp(ret):'')+'</div><b>Total faktur '+rp(tot)+'</b>';
+  if(tot<0){const sup=$('#fbSup').value.trim(),hv=(D.hutang||[]).filter(x=>x.sup===sup).reduce((a,x)=>a+x.sisa,0),pot=Math.min(hv,-tot),sisa=-tot-pot;
+    t+='<div class="mut" style="margin-top:4px">Retur mengurangi hutang '+rp(pot)+(sisa>0.5?'; sisa '+rp(sisa)+' dicatat masuk ke kas '+$('#fbKas').value:'')+'.</div>'}
+  box.insertAdjacentHTML('beforeend',t);
 }
-$('#fbAdd').onclick=()=>{const n=$('#fbItem').value.trim(),q=+$('#fbQty').value,p=+$('#fbHB').value;
-  if(!itemOf(n)||!(q>0)||!(p>0))return say('Pilih barang, isi qty dan harga beli.',true);
-  beli.push({name:n,qty:q,price:p});clear('#fbItem','#fbQty','#fbHB');drawBeli()};
+const fbMark=()=>{const neg=+$('#fbQty').value<0;$('#fbNeg').textContent=neg?'\u21a9 Retur (ketuk untuk batal)':'\u00b1 Jadikan retur';$('#fbQty').style.color=neg?'#d92d20':''};
+$('#fbQty').oninput=fbMark;
+$('#fbNeg').onclick=()=>{const v=+$('#fbQty').value;if(!v)return say('Isi qty dulu, lalu ketuk tombol ini.',true);$('#fbQty').value=String(-v);fbMark()};
+$('#fbAdd').onclick=()=>{const it=itemOf($('#fbItem').value.trim()),q=+$('#fbQty').value;let p=+$('#fbHB').value,auto=false;
+  if(!it||!q)return say('Pilih barang dan isi qty.',true);
+  if(q<0&&-q>it.stock)return say('Stok '+it.name+' hanya '+it.stock+'.',true);
+  if(q<0&&!(p>0)){p=(D.lastBuy||{})[it.name]||0;auto=true;if(!p)return say('Belum ada riwayat harga beli '+it.name+'. Isi harga retur.',true)}
+  if(!(p>0))return say('Isi harga beli.',true);
+  beli.push({name:it.name,qty:q,price:auto?0:p,est:p,auto:auto});clear('#fbItem','#fbQty','#fbHB');fbMark();drawBeli()};
+$('#fbSup').oninput=$('#fbKas').onchange=drawBeli;
 $('#fbAdj').oninput=$('#fbAdjT').onchange=drawBeli;
 $('#fbSave').onclick=async e=>{if(!beli.length)return say('Belum ada barang di faktur.',true);
-  if(await act(e.target,()=>call('simpanPembelian',pin,{supplier:$('#fbSup').value,noFaktur:$('#fbNo').value,tanggal:$('#fbTgl').value,bayar:$('#fbBayar').value,kas:$('#fbKas').value,tempo:$('#fbTempo').value,adj:fbAdjVal(),lines:beli}),'Faktur tersimpan.')){beli=[];drawBeli();clear('#fbSup','#fbNo','#fbBayar','#fbTempo','#fbAdj')}};
+  if(await act(e.target,()=>call('simpanPembelian',pin,{supplier:$('#fbSup').value,noFaktur:$('#fbNo').value,tanggal:$('#fbTgl').value,bayar:$('#fbBayar').value,kas:$('#fbKas').value,tempo:$('#fbTempo').value,adj:fbAdjVal(),lines:beli.map(l=>({name:l.name,qty:l.qty,price:l.price}))}),'Faktur tersimpan.')){beli=[];drawBeli();clear('#fbSup','#fbNo','#fbBayar','#fbTempo','#fbAdj')}};
 $('#htSave').onclick=async e=>{const a=+$('#htAmt').value;if(!$('#htId').value||!(a>0))return say('Pilih faktur dan isi nominal.',true);
   if(await act(e.target,()=>call('bayarHutang',pin,$('#htId').value,$('#htKas').value,a,$('#htTgl').value),'Pembayaran tersimpan.'))clear('#htAmt')};
 $('#kSave').onclick=async e=>{if(await act(e.target,()=>call('simpanKontak',pin,$('#kJenis').value,$('#kNama').value,$('#kHp').value,$('#kAl').value),'Kontak tersimpan.'))clear('#kNama','#kHp','#kAl')};

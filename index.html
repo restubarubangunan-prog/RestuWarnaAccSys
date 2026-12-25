@@ -184,9 +184,12 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
       <div class="row"><div><label>No. faktur (hutang)</label><input id="slNo"></div><div><label>Jatuh tempo (hutang)</label><input id="slTempo" type="date"></div></div>
       <button class="pri full" id="slSave" style="margin-top:8px">Simpan saldo lama</button></div>
     <div class="card"><h2>Hutang ke supplier</h2><div class="tot" id="htTot"></div><div id="htList"></div>
-      <label>Faktur</label><select id="htId"></select>
-      <div class="row"><div><label>Nominal cicilan</label><input id="htAmt" type="number" inputmode="decimal"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
+      <label>Supplier</label><select id="htSup"></select>
+      <label>Cara alokasi pembayaran</label><select id="htMode"><option value="auto">Otomatis: faktur terlama dulu</option><option value="pilih">Pilih faktur sendiri</option></select>
+      <div id="htPick" class="hide"></div>
+      <div class="row"><div><label>Nominal bayar (Rp)</label><input id="htAmt" type="number" inputmode="decimal"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
       <label>Tanggal bayar</label><input id="htTgl" type="date">
+      <button class="sm" id="htAll" type="button" style="margin-top:6px">Isi sesuai total hutang</button><div id="htPrev" style="margin-top:8px"></div>
       <button class="pri full" id="htSave" style="margin-top:8px">Bayar hutang</button></div>
     <div class="card"><h2>Data pelanggan &amp; supplier</h2>
       <div class="row"><div><label>Jenis</label><select id="kJenis"><option>Pelanggan</option><option>Supplier</option></select></div><div><label>Nama</label><input id="kNama"></div></div>
@@ -367,8 +370,32 @@ $('#fbSup').oninput=$('#fbKas').onchange=drawBeli;
 $('#fbAdj').oninput=$('#fbAdjT').onchange=drawBeli;
 $('#fbSave').onclick=async e=>{if(!beli.length)return say('Belum ada barang di faktur.',true);
   if(await act(e.target,()=>call('simpanPembelian',pin,{supplier:$('#fbSup').value,noFaktur:$('#fbNo').value,tanggal:$('#fbTgl').value,bayar:$('#fbBayar').value,kas:$('#fbKas').value,tempo:$('#fbTempo').value,adj:fbAdjVal(),lines:beli.map(l=>({name:l.name,qty:l.qty,price:l.price}))}),'Faktur tersimpan.')){beli=[];drawBeli();clear('#fbSup','#fbNo','#fbBayar','#fbTempo','#fbAdj')}};
-$('#htSave').onclick=async e=>{const a=+$('#htAmt').value;if(!$('#htId').value||!(a>0))return say('Pilih faktur dan isi nominal.',true);
-  if(await act(e.target,()=>call('bayarHutang',pin,$('#htId').value,$('#htKas').value,a,$('#htTgl').value),'Pembayaran tersimpan.'))clear('#htAmt')};
+const htCmp=(a,b)=>(a.tgl||'').localeCompare(b.tgl||'')||(a.tempo||'').localeCompare(b.tempo||'')||a.id.localeCompare(b.id);
+const htChecked=()=>[...document.querySelectorAll('#htPick input:checked')].map(i=>i.value);
+function htList(){const s=$('#htSup').value,sel=$('#htMode').value==='pilih'?htChecked():null;
+  return (D.hutang||[]).filter(x=>x.sup===s&&(!sel||sel.includes(x.id))).sort(htCmp)}
+function htPrev(){const L=htList(),tot=L.reduce((a,x)=>a+x.sisa,0),n=+$('#htAmt').value||0,pk=$('#htMode').value==='pilih',p=$('#htPrev');let rest=n;
+  if(!L.length){p.innerHTML='<div class="mut">'+(pk?'Centang faktur yang mau dibayar.':'Tidak ada hutang.')+'</div>';return}
+  let t='<div class="mut">Total hutang '+(pk?'terpilih ':'')+rp(tot)+'</div>';
+  if(n>0){L.forEach(x=>{if(rest<=0.005)return;const a=Math.min(x.sisa,rest);rest-=a;const full=a>=x.sisa-0.5;
+      t+='<div class="li"><span>'+esc(x.no)+'</span><b class="'+(full?'ok':'')+'">'+(full?'LUNAS ':'')+rp(a)+(full?'':' <span class="mut">(sisa '+rp(x.sisa-a)+')</span>')+'</b></div>'});
+    if(n>tot+0.5)t+='<div class="bad">Nominal melebihi total hutang.</div>'}
+  p.innerHTML=t}
+function htFill(){const cur=$('#htSup').value,sums={},chk=new Set(htChecked());
+  (D.hutang||[]).forEach(x=>sums[x.sup]=(sums[x.sup]||0)+x.sisa);
+  const keys=Object.keys(sums).sort();
+  $('#htSup').innerHTML=keys.map(s=>'<option value="'+esc(s)+'">'+esc(s)+' \u00b7 '+rp(sums[s])+'</option>').join('');
+  if(keys.includes(cur))$('#htSup').value=cur;
+  const box=$('#htPick');box.classList.toggle('hide',$('#htMode').value!=='pilih');
+  box.innerHTML=(D.hutang||[]).filter(x=>x.sup===$('#htSup').value).sort(htCmp).map(x=>'<label class="li" style="margin:0;color:inherit;font-size:14px"><span><input type="checkbox" value="'+esc(x.id)+'"'+(chk.has(x.id)?' checked':'')+' style="width:20px;height:20px;padding:0;margin-right:8px;vertical-align:middle">'+esc(x.no)+'<br><span class="mut">Tempo '+(x.tempo?dmy(x.tempo):'-')+'</span></span><b>'+rp(x.sisa)+'</b></label>').join('');
+  htPrev()}
+$('#htSup').onchange=$('#htMode').onchange=htFill;
+$('#htAmt').oninput=htPrev;$('#htPick').onchange=htPrev;
+$('#htAll').onclick=()=>{$('#htAmt').value=String(Math.round(htList().reduce((a,x)=>a+x.sisa,0)*100)/100);htPrev()};
+$('#htSave').onclick=async e=>{const a=+$('#htAmt').value,pk=$('#htMode').value==='pilih',ids=pk?htChecked():null;
+  if(!$('#htSup').value||!(a>0))return say('Pilih supplier dan isi nominal.',true);
+  if(pk&&!ids.length)return say('Centang faktur yang mau dibayar.',true);
+  if(await act(e.target,()=>call('bayarHutangSupplier',pin,{supplier:$('#htSup').value,ids:ids,nominal:a,kas:$('#htKas').value,tanggal:$('#htTgl').value}),'Pembayaran tersimpan.'))clear('#htAmt')};
 $('#kSave').onclick=async e=>{if(await act(e.target,()=>call('simpanKontak',pin,$('#kJenis').value,$('#kNama').value,$('#kHp').value,$('#kAl').value),'Kontak tersimpan.'))clear('#kNama','#kHp','#kAl')};
 const FK0={nama:'Toko',alamat:'',telp:'',judul:'FAKTUR PENJUALAN',footer:'Terima kasih',kertas:'80mm',harga:true,bayar:false},FKW={'58mm':'58mm','80mm':'80mm','A4':'190mm'};
 const fkc=()=>Object.assign({},FK0,(D&&D.fakturCfg)||{});
@@ -604,7 +631,7 @@ function render(){
   if(!window._fkf){window._fkf=1;fkFill()}drawPkHist();dflt('#pkTgl');if(D.tzWarn&&!window._tzw){window._tzw=1;say(D.tzWarn,true)}dflt('#htTgl');dflt('#rtTgl');dflt('#opTgl');dflt('#slTgl');
   $('#htTot').textContent=rp(D.hutang.reduce((a,x)=>a+x.sisa,0));
   $('#htList').innerHTML=D.hutang.map(x=>'<div class="li"><span><b>'+esc(x.sup)+'</b> '+esc(x.no)+'<br><span class="'+(x.lewat?'bad':'mut')+'">Tempo '+(x.tempo?dmy(x.tempo):'-')+(x.lewat?' (LEWAT)':'')+'</span></span><b>'+rp(x.sisa)+'</b></div>').join('')||'<div class="mut">Tidak ada hutang.</div>';
-  $('#htId').innerHTML=D.hutang.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.sup+' · '+x.no+' · sisa '+rp(x.sisa))+'</option>').join('');
+  htFill();
   $('#kList').innerHTML=D.kontak.map(k=>'<div class="li"><span><b>'+esc(k[1])+'</b> <span class="mut">'+esc(k[0])+'<br>'+esc(k[2])+' '+esc(k[3])+'</span></span></div>').join('');
   // riwayat
   const hist=(el,arr,key,fn,sheet)=>{el.textContent='';

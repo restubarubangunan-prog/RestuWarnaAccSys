@@ -57,7 +57,7 @@ button.sm{background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.06)}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);font-weight:700}
 .big>div{background:linear-gradient(180deg,#f6f9ff,#eaf0fb);border:1px solid #dfe7f5;border-radius:14px}
 .sec{background:#eaf0fb;color:#2c3e5c;border-radius:8px}
-#msg{border-radius:12px;box-shadow:var(--sh)}
+#msg{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),616px);z-index:70;border-radius:14px;box-shadow:0 8px 24px rgba(16,24,40,.18);font-weight:600}
 nav{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 28px),440px);bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;gap:4px;border:1px solid rgba(255,255,255,.8);border-radius:30px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:0 10px 30px rgba(16,24,40,.18),inset 0 1px 0 rgba(255,255,255,.95);z-index:50}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav{background:rgba(255,255,255,.95)}}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;border:0;border-radius:24px;font-size:11px;font-weight:600;color:#5b6678;background:transparent;box-shadow:none}
@@ -236,7 +236,7 @@ const blankLine=()=>({name:'',raw:'',qty:'',price:''});
 let pin='',D=null,cart=[blankLine()],lapDone=false;
 const store={get(){try{return localStorage.getItem('kpin')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('kpin',v):localStorage.removeItem('kpin')}catch(e){}}};
 
-function say(t,bad){const m=$('#msg');m.textContent=t;m.className=t?(bad?'err':''):'hide';if(t&&!bad)setTimeout(()=>{if(m.textContent===t)m.className='hide'},2500)}
+function say(t,bad){const m=$('#msg');m.textContent=t;m.className=t?(bad?'err':''):'hide';if(t)setTimeout(()=>{if(m.textContent===t)m.className='hide'},bad?7000:2500)}
 const TABS=['kasir','stok','kas','lap'];
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));

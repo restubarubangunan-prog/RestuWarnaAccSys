@@ -95,6 +95,12 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
 .prs .psg span{font-size:9.5pt}
 .prs .ptr{display:flex;justify-content:space-between}.prs .ptr.b{font-weight:bold}
 .prs .pls{border-top:1px solid #000;margin:3px 0}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:4px;margin-bottom:12px;background:rgba(255,255,255,.75);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);position:sticky;top:6px;z-index:5;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:#5b6678;font-weight:600;padding:9px 14px;border-radius:12px;box-shadow:none;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--pri);box-shadow:0 1px 6px rgba(16,24,40,.14)}
+button.sm.pri{background:linear-gradient(180deg,#3b82f6,#2563eb);color:#fff;border-color:#2563eb;box-shadow:0 4px 12px rgba(37,99,235,.28)}
+nav button span{font-size:10.5px;letter-spacing:-.1px}
 @media print{.fkp.prs{zoom:1!important;width:100%!important;padding:6mm 9mm!important}}
 @media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:4mm!important}}
 </style>
@@ -114,10 +120,12 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
 
 <div id="app" class="hide">
 <main>
-  <div class="top"><h1>Kasir &amp; Stok</h1><div><button class="sm" id="reload">Muat ulang</button> <button class="sm" id="logout">Keluar</button></div></div>
+  <div class="top"><h1>Restu Warna</h1><div><button class="sm" id="reload">Muat ulang</button> <button class="sm" id="logout">Keluar</button></div></div>
   <div id="msg" class="hide"></div>
 
   <section id="p-kasir">
+  <div class="seg" data-p="kasir"><button class="on" data-s="jual">Penjualan</button><button data-s="faktur">Faktur</button></div>
+  <div class="sub" id="s-jual">
     <div class="card"><h2>Nota baru</h2>
       <label>Tanggal penjualan</label><input id="tgl" type="date">
       <div style="margin-top:8px" id="lines"></div>
@@ -135,12 +143,23 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
       <button class="pri full" id="save" style="margin-top:10px" disabled>Simpan penjualan</button>
     </div>
     <div class="card"><h2>Penjualan terakhir</h2><div id="recent"></div></div>
-  </section>
+  </div>
+  <div class="sub hide" id="s-faktur">
+    <div class="card"><h2>Faktur penjualan</h2>
+      <div class="row"><div><label>Dari tanggal</label><input id="fvDari" type="date"></div><div><label>Sampai tanggal</label><input id="fvSampai" type="date"></div></div>
+      <div class="row" style="margin-top:8px"><input id="fvQ" placeholder="Cari pelanggan, barang, atau no. nota" autocomplete="off"><button class="sm pri fx" id="fvGo">Tampilkan</button></div>
+      <div class="mut" id="fvInfo" style="margin:6px 0"></div><div id="fvList"></div></div>
+    <div class="adm"><div class="card"><h2>Retur penjualan</h2>
+      <button class="sm" id="rtLoad">Muat nota 30 hari terakhir</button>
+      <select id="rtNota" style="margin-top:8px"></select><div id="rtLines"></div>
+      <div class="row"><div><label>Pengembalian</label><select id="rtCara"><option value="CASH">Tunai (CASH)</option><option value="BSI">Transfer (BSI)</option><option value="POTONG">Potong piutang</option></select></div><div><label>Tanggal</label><input id="rtTgl" type="date"></div></div>
+      <select id="rtTarget" class="hide"></select>
+      <button class="pri full" id="rtSave" style="margin-top:8px">Simpan retur</button></div></div>
+  </div>
+</section>
 
-  <section id="p-stok" class="hide">
-    <div class="card"><h2>Stok saat ini</h2><input id="q" placeholder="Cari barang..." autocomplete="off" style="margin-bottom:8px"><div id="stokTbl"></div><div class="mut" style="margin-top:6px">Merah = stok 5 atau kurang.</div></div>
-    <div class="adm">
-      <div class="card"><h2>Faktur pembelian (barang masuk)</h2>
+<section id="p-beli" class="hide adm">
+  <div class="card"><h2>Faktur pembelian (barang masuk)</h2>
         <label>Supplier</label><input id="fbSup" list="dls" autocomplete="off">
         <div class="row"><div><label>No. faktur</label><input id="fbNo"></div><div><label>Tanggal</label><input id="fbTgl" type="date"></div></div>
         <label>Barang</label><input id="fbItem" list="dl" autocomplete="off" placeholder="Ketik nama barang">
@@ -152,57 +171,50 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
         <div class="row"><div><label>Dibayar sekarang (0 = hutang)</label><input id="fbBayar" type="number" inputmode="decimal"></div><div><label>Dari kas</label><select id="fbKas"><option>CASH</option><option>BSI</option></select></div></div>
         <label>Jatuh tempo (jika belum lunas)</label><input id="fbTempo" type="date">
         <button class="pri full" id="fbSave" style="margin-top:8px">Simpan faktur</button></div>
-      <div class="card"><h2>Pemakaian barang operasional</h2>
+</section>
+
+<section id="p-stok" class="hide">
+  <div class="seg adm" data-p="stok"><button class="on" data-s="daftar">Stok</button><button data-s="kelola">Kelola stok</button></div>
+  <div class="sub" id="s-daftar">
+    <div class="card"><h2>Stok saat ini</h2><input id="q" placeholder="Cari barang..." autocomplete="off" style="margin-bottom:8px"><div id="stokTbl"></div><div class="mut" style="margin-top:6px">Merah = stok 5 atau kurang.</div></div>
+  </div>
+  <div class="sub hide adm" id="s-kelola">
+    <div class="card"><h2>Pemakaian barang operasional</h2>
         <div class="mut" style="margin-bottom:6px">Barang dipakai untuk keperluan toko, bukan dijual. Stok berkurang dan modalnya dicatat sebagai biaya.</div>
         <label>Barang</label><input id="pkItem" list="dl" autocomplete="off" placeholder="Ketik nama barang">
         <div class="row"><div><label>Qty</label><input id="pkQty" type="number" inputmode="decimal"></div><div><label>Tanggal</label><input id="pkTgl" type="date"></div></div>
         <button class="sm" id="pkAdd">+ Tambah ke daftar</button><div id="pkList" style="margin-top:8px"></div>
         <button class="pri full" id="pkSave" style="margin-top:8px">Simpan pemakaian</button>
-        <h2 style="margin-top:14px">Pemakaian terakhir</h2><div id="pkHist"></div></div>
-      <div class="card"><h2>Stok opname</h2>
+        <h2 style="margin-top:14px">Pemakaian terakhir</h2><div id="pkHist"></div></div><div class="card"><h2>Stok opname</h2>
         <label>Barang</label><input id="opItem" list="dl" autocomplete="off" placeholder="Ketik nama barang">
         <div class="row"><div><label>Stok fisik (hasil hitung)</label><input id="opFis" type="number" inputmode="decimal"></div><div><label>Tanggal</label><input id="opTgl" type="date"></div></div>
         <button class="sm" id="opAdd">+ Tambah ke daftar</button><div id="opList" style="margin-top:8px"></div>
-        <button class="pri full" id="opSave" style="margin-top:8px">Simpan opname</button></div>
-      <div class="card"><h2>Ubah HPP / satuan barang</h2>
+        <button class="pri full" id="opSave" style="margin-top:8px">Simpan opname</button></div><div class="card"><h2>Ubah HPP / satuan barang</h2>
         <label>Barang</label><input id="hpItem" list="dl" placeholder="Ketik nama barang" autocomplete="off"><div class="mut" id="hpHint"></div>
         <div class="row"><div><label>HPP satuan (kosongkan jika tidak diubah)</label><input id="hpVal" type="number" inputmode="numeric" min="0"></div><div><label>Satuan (mis. lembar, pak)</label><input id="hpSat"></div></div>
-        <button class="pri full" id="hpSave" style="margin-top:8px">Simpan</button></div>
-      <div class="card"><h2>Barang baru</h2>
+        <button class="pri full" id="hpSave" style="margin-top:8px">Simpan</button></div><div class="card"><h2>Barang baru</h2>
         <label>Nama barang</label><input id="nbName">
         <div class="row"><div><label>Stok awal</label><input id="nbQty" type="number" inputmode="numeric" min="0"></div><div><label>Satuan</label><input id="nbSat" placeholder="lembar, pak, ..."></div><div><label>HPP (opsional)</label><input id="nbHpp" type="number" inputmode="numeric" min="0"></div></div>
         <button class="pri full" id="nbSave" style="margin-top:8px">Tambah barang</button></div>
-    </div>
-  </section>
+  </div>
+</section>
 
-  <section id="p-kas" class="hide adm">
-    <div class="card"><h2>Saldo kas</h2><div class="big" id="saldo"></div></div>
-
-    <div class="card"><h2>Piutang belum dibayar</h2><div class="tot" id="piTot">Rp 0</div><div id="piList" style="margin-top:6px"></div></div>
-    <div class="card" id="plCard"><h2>Terima pelunasan piutang</h2>
-      <label>Nota</label><select id="plNota"></select>
-      <div class="row"><div><label>Masuk ke kas</label><select id="plKas"><option>CASH</option><option>BSI</option></select></div><div><label>Tanggal</label><input id="plTgl" type="date"></div></div>
-      <div class="row"><div><label>Nominal (Rp)</label><input id="plAmt" type="number" inputmode="numeric" min="1"></div><div><label>Catatan</label><input id="plNote"></div></div>
-      <button class="pri full" id="plSave" style="margin-top:8px">Simpan pelunasan</button></div>
-
-    <div class="card"><h2>Tampilan faktur</h2>
-      <label>Nama toko</label><input id="fkNama"><label>Alamat</label><input id="fkAlamat"><label>Telepon</label><input id="fkTelp">
-      <label>Kota (untuk tanggal di faktur PRS)</label><input id="fkKota"><label>Info transfer</label><input id="fkTransfer" placeholder="BSI 7415551236 A/N SAFRIZAL">
-      <div class="row"><div><label>Judul</label><input id="fkJudul"></div><div><label>Kertas</label><select id="fkKertas"><option>58mm</option><option>80mm</option><option>A4</option><option value="PRS">PRS 9,5 x 5,5 inci</option></select></div></div>
-      <label>Catatan bawah</label><input id="fkFooter">
-      <label><input type="checkbox" id="fkHarga"> Tampilkan harga satuan</label>
-      <div class="row" style="margin-top:8px"><button id="fkPrev">Pratinjau</button><button class="pri" id="fkSave">Simpan tampilan</button></div></div>
-    <div class="card"><h2>Retur penjualan</h2>
-      <button class="sm" id="rtLoad">Muat nota 30 hari terakhir</button>
-      <select id="rtNota" style="margin-top:8px"></select><div id="rtLines"></div>
-      <div class="row"><div><label>Pengembalian</label><select id="rtCara"><option value="CASH">Tunai (CASH)</option><option value="BSI">Transfer (BSI)</option><option value="POTONG">Potong piutang</option></select></div><div><label>Tanggal</label><input id="rtTgl" type="date"></div></div>
-      <select id="rtTarget" class="hide"></select>
-      <button class="pri full" id="rtSave" style="margin-top:8px">Simpan retur</button></div>
-    <div class="card"><h2>Saldo hutang / piutang lama</h2>
-      <div class="row"><div><label>Jenis</label><select id="slJenis"><option value="piutang">Piutang pelanggan</option><option value="hutang">Hutang supplier</option></select></div><div><label>Nama</label><input id="slNama" list="dlc"></div></div>
-      <div class="row"><div><label>Sisa yang belum dibayar</label><input id="slAmt" type="number" inputmode="numeric"></div><div><label>Tanggal</label><input id="slTgl" type="date"></div></div>
-      <div class="row"><div><label>No. faktur (hutang)</label><input id="slNo"></div><div><label>Jatuh tempo (hutang)</label><input id="slTempo" type="date"></div></div>
-      <button class="pri full" id="slSave" style="margin-top:8px">Simpan saldo lama</button></div>
+<section id="p-keu" class="hide adm">
+  <div class="seg" data-p="keu"><button class="on" data-s="kas">Kas</button><button data-s="piutang">Piutang</button><button data-s="hutang">Hutang</button><button data-s="mutasi">Mutasi</button><button data-s="data">Data</button></div>
+  <div class="sub" id="s-kas">
+    <div class="card"><h2>Saldo kas</h2><div class="big" id="saldo"></div></div><div class="card"><h2>Riwayat mutasi</h2><div id="mList"></div></div>
+  </div>
+  <div class="sub hide" id="s-piutang">
+    <div class="card"><h2>Piutang belum dibayar</h2><div class="tot" id="piTot">Rp 0</div><div id="piList" style="margin-top:6px"></div></div><div class="card" id="plCard"><h2>Terima pelunasan piutang</h2>
+      <label>Pelanggan</label><select id="plPel"></select>
+      <label>Cara alokasi pembayaran</label><select id="plMode"><option value="auto">Otomatis: faktur terlama dulu</option><option value="pilih">Pilih faktur sendiri</option></select>
+      <div id="plPick" class="hide"></div>
+      <div class="row"><div><label>Nominal diterima (Rp)</label><input id="plAmt" type="number" inputmode="decimal"></div><div><label>Masuk ke kas</label><select id="plKas"><option>CASH</option><option>BSI</option></select></div></div>
+      <div class="row"><div><label>Tanggal</label><input id="plTgl" type="date"></div><div><label>Catatan</label><input id="plNote"></div></div>
+      <button class="sm" id="plAll" type="button" style="margin-top:6px">Isi sesuai total piutang</button><div id="plPrev" style="margin-top:8px"></div>
+      <button class="pri full" id="plSave" style="margin-top:8px">Simpan pelunasan</button></div><div class="card"><h2>Piutang terbayar</h2><div id="plList"></div></div>
+  </div>
+  <div class="sub hide" id="s-hutang">
     <div class="card"><h2>Hutang ke supplier</h2><div class="tot" id="htTot"></div><div id="htList"></div>
       <label>Supplier</label><select id="htSup"></select>
       <label>Cara alokasi pembayaran</label><select id="htMode"><option value="auto">Otomatis: faktur terlama dulu</option><option value="pilih">Pilih faktur sendiri</option></select>
@@ -210,22 +222,34 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
       <div class="row"><div><label>Nominal bayar (Rp)</label><input id="htAmt" type="number" inputmode="decimal"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
       <label>Tanggal bayar</label><input id="htTgl" type="date">
       <button class="sm" id="htAll" type="button" style="margin-top:6px">Isi sesuai total hutang</button><div id="htPrev" style="margin-top:8px"></div>
-      <button class="pri full" id="htSave" style="margin-top:8px">Bayar hutang</button></div>
-    <div class="card"><h2>Data pelanggan &amp; supplier</h2>
-      <div class="row"><div><label>Jenis</label><select id="kJenis"><option>Pelanggan</option><option>Supplier</option></select></div><div><label>Nama</label><input id="kNama"></div></div>
-      <div class="row"><div><label>No. HP</label><input id="kHp" type="tel"></div><div><label>Alamat</label><input id="kAl"></div></div>
-      <button class="pri full" id="kSave" style="margin-top:8px">Simpan kontak</button><div id="kList"></div></div>
-
-    <div class="card"><h2>Catat mutasi lain (bayar supplier, biaya, setoran)</h2>
+      <button class="pri full" id="htSave" style="margin-top:8px">Bayar hutang</button></div><div class="card"><h2>Hutang dibayar</h2><div id="htHist"></div></div>
+  </div>
+  <div class="sub hide" id="s-mutasi">
+    <div class="card"><h2>Catat mutasi kas (biaya, operasional, prive)</h2>
       <div class="row"><div><label>Kas</label><select id="mKas"><option>CASH</option><option>BSI</option></select></div>
       <div><label>Jenis</label><select id="mJenis"><option value="out">Keluar</option><option value="in">Masuk</option></select></div></div>
       <div class="row"><div><label>Kategori</label><select id="mKat"></select></div><div><label>Tanggal</label><input id="mTgl" type="date"></div></div>
       <div class="row"><div><label>Nominal (Rp)</label><input id="mAmt" type="number" inputmode="numeric" min="1"></div><div><label>Keterangan</label><input id="mNote"></div></div>
       <div class="mut" style="margin-top:4px">Hanya kategori "Biaya operasional" yang dihitung sebagai biaya di Laba Rugi.</div>
       <button class="pri full" id="mSave" style="margin-top:8px">Simpan mutasi</button></div>
-    <div class="card"><h2>Riwayat pelunasan</h2><div id="plList"></div></div>
-    <div class="card"><h2>Riwayat mutasi</h2><div id="mList"></div></div>
-  </section>
+  </div>
+  <div class="sub hide" id="s-data">
+    <div class="card"><h2>Data pelanggan &amp; supplier</h2>
+      <div class="row"><div><label>Jenis</label><select id="kJenis"><option>Pelanggan</option><option>Supplier</option></select></div><div><label>Nama</label><input id="kNama"></div></div>
+      <div class="row"><div><label>No. HP</label><input id="kHp" type="tel"></div><div><label>Alamat</label><input id="kAl"></div></div>
+      <button class="pri full" id="kSave" style="margin-top:8px">Simpan kontak</button><div id="kList"></div></div><div class="card"><h2>Tampilan faktur</h2>
+      <label>Nama toko</label><input id="fkNama"><label>Alamat</label><input id="fkAlamat"><label>Telepon</label><input id="fkTelp">
+      <label>Kota (untuk tanggal di faktur PRS)</label><input id="fkKota"><label>Info transfer</label><input id="fkTransfer" placeholder="BSI 7415551236 A/N SAFRIZAL">
+      <div class="row"><div><label>Judul</label><input id="fkJudul"></div><div><label>Kertas</label><select id="fkKertas"><option>58mm</option><option>80mm</option><option>A4</option><option value="PRS">PRS 9,5 x 5,5 inci</option></select></div></div>
+      <label>Catatan bawah</label><input id="fkFooter">
+      <label><input type="checkbox" id="fkHarga"> Tampilkan harga satuan</label>
+      <div class="row" style="margin-top:8px"><button id="fkPrev">Pratinjau</button><button class="pri" id="fkSave">Simpan tampilan</button></div></div><div class="card"><h2>Saldo hutang / piutang lama</h2>
+      <div class="row"><div><label>Jenis</label><select id="slJenis"><option value="piutang">Piutang pelanggan</option><option value="hutang">Hutang supplier</option></select></div><div><label>Nama</label><input id="slNama" list="dlc"></div></div>
+      <div class="row"><div><label>Sisa yang belum dibayar</label><input id="slAmt" type="number" inputmode="numeric"></div><div><label>Tanggal</label><input id="slTgl" type="date"></div></div>
+      <div class="row"><div><label>No. faktur (hutang)</label><input id="slNo"></div><div><label>Jatuh tempo (hutang)</label><input id="slTempo" type="date"></div></div>
+      <button class="pri full" id="slSave" style="margin-top:8px">Simpan saldo lama</button></div>
+  </div>
+</section>
 
   <section id="p-lap" class="hide adm">
     <div class="card noshot"><h2>Laporan</h2>
@@ -244,7 +268,7 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
     </div>
   </section>
 </main>
-<nav><button data-t="kasir" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.7l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.4-6.6H6.2"/></svg><span>Kasir</span></button><button data-t="stok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Stok</span></button><button data-t="kas" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M21 11h-4a2 2 0 0 0 0 4h4v-4z"/></svg><span>Kas</span></button><button data-t="lap" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8"/><path d="M2 20h20"/></svg><span>Laporan</span></button></nav>
+<nav><button data-t="kasir" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.7l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.4-6.6H6.2"/></svg><span>Kasir</span></button><button data-t="beli" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Pembelian</span></button><button data-t="stok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Stok</span></button><button data-t="keu" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M21 11h-4a2 2 0 0 0 0 4h4v-4z"/></svg><span>Keuangan</span></button><button data-t="lap" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8"/><path d="M2 20h20"/></svg><span>Laporan</span></button></nav>
 </div>
 
 <script>
@@ -260,7 +284,7 @@ let pin='',D=null,cart=[blankLine()],lapDone=false;
 const store={get(){try{return localStorage.getItem('kpin')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('kpin',v):localStorage.removeItem('kpin')}catch(e){}}};
 
 function say(t,bad){const m=$('#msg');m.textContent=t;m.className=t?(bad?'err':''):'hide';if(t)setTimeout(()=>{if(m.textContent===t)m.className='hide'},bad?7000:2500)}
-const TABS=['kasir','stok','kas','lap'];
+const TABS=['kasir','beli','stok','keu','lap'];
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   TABS.forEach(t=>$('#p-'+t).classList.toggle('hide',t!==b.dataset.t));
@@ -512,6 +536,56 @@ function drawPkHist(){const b=$('#pkHist');b.textContent='';(D.pakai||[]).forEac
     await act(bt,()=>call('batalPakai',pin,x.tag),'Pemakaian dibatalkan.')};
   r.appendChild(bt);b.appendChild(r)})}
 $('#cash').oninput=()=>{cashAuto=false;calc()};
+function notaEl(s){
+  const d=document.createElement('div');d.className='rec'+(s.batal?' void':'');
+  const names=s.lines.map(l=>esc(l.name)+' \u00d7'+l.qty+(l.unit?' '+esc(l.unit):'')).join(', ');
+  d.innerHTML='<div><b>'+(s.batal?'DIBATALKAN':rp(s.total))+'</b> <span class="mut">'+esc(s.ts)+(s.pel?' \u00b7 '+esc(s.pel):'')+'</span></div><div class="mut">'+names+'</div>'+
+    (s.batal?'':'<div class="mut">CASH '+rp(s.cash)+' \u00b7 BSI '+rp(s.bsi)+(s.sisa>0.5?' \u00b7 <span class="amb"><b>Piutang '+rp(s.sisa)+'</b></span>':'')+'</div>')+(s.note?'<div class="mut">Note: '+esc(s.note)+'</div>':'');
+  if(!s.batal){const pb=document.createElement('button');pb.className='sm';pb.textContent='Cetak';pb.style.cssText='margin:4px 6px 0 0';pb.onclick=()=>cetakNota(s.id);d.appendChild(pb)}
+  if(D.role==='admin'&&!s.batal){const b=document.createElement('button');b.className='sm';b.textContent='Batal nota';b.style.marginTop='4px';
+    twoClick(b,s.id,btn=>act(btn,()=>call('batalNota',pin,s.id),'Nota dibatalkan.').then(()=>{if(!$('#s-faktur').classList.contains('hide'))loadFaktur()}));d.appendChild(b)}
+  return d}
+let FV=[];
+async function loadFaktur(){
+  if(!D)return;
+  const t=new Date(D.today+'T00:00:00');t.setDate(t.getDate()-6);
+  dflt('#fvSampai');dflt('#fvDari',isoD(t));
+  try{FV=await call('daftarNota',pin,$('#fvDari').value,$('#fvSampai').value);drawFaktur()}catch(e){say(msgOf(e),true)}}
+function drawFaktur(){
+  const q=($('#fvQ').value||'').toLowerCase().trim(),box=$('#fvList');box.textContent='';
+  const L=FV.filter(s=>!q||[s.id,s.pel,s.note].concat(s.lines.map(l=>l.name)).join(' ').toLowerCase().includes(q));
+  $('#fvInfo').textContent=L.length+' faktur'+(FV.length>=150?' (150 terbaru, persempit tanggal)':'')+' \u00b7 total '+rp(L.filter(s=>!s.batal).reduce((a,s)=>a+s.total,0));
+  L.forEach(s=>box.appendChild(notaEl(s)));if(!L.length)box.innerHTML='<div class="mut">Tidak ada faktur pada rentang ini.</div>'}
+$('#fvGo').onclick=loadFaktur;$('#fvQ').oninput=drawFaktur;
+document.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const sec=sg.parentElement;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  sec.querySelectorAll(':scope>.sub').forEach(s=>s.classList.toggle('hide',s.id!=='s-'+b.dataset.s));
+  if(b.dataset.s==='faktur')loadFaktur();window.scrollTo(0,0)}));
+const plCmp=(a,b)=>(a.tsk||'').localeCompare(b.tsk||'')||a.id.localeCompare(b.id);
+const plChecked=()=>[...document.querySelectorAll('#plPick input:checked')].map(i=>i.value);
+function piGroups(){const m={};D.piutang.forEach(p=>{const k=(p.pel||'(tanpa nama)').trim(),g=m[k]||(m[k]={name:k,items:[],sisa:0});g.items.push(p);g.sisa+=p.sisa});
+  return Object.keys(m).map(k=>m[k]).sort((a,b)=>a.name.localeCompare(b.name,'id'))}
+function plList(){const g=$('#plPel').value,sel=$('#plMode').value==='pilih'?plChecked():null;
+  return D.piutang.filter(p=>(p.pel||'(tanpa nama)').trim()===g&&(!sel||sel.includes(p.id))).sort(plCmp)}
+function plPrev(){const L=plList(),tot=L.reduce((a,x)=>a+x.sisa,0),n=+$('#plAmt').value||0,pk=$('#plMode').value==='pilih',p=$('#plPrev');let rest=n;
+  if(!L.length){p.innerHTML='<div class="mut">'+(pk?'Centang faktur yang dibayar.':'Tidak ada piutang.')+'</div>';return}
+  let t='<div class="mut">Total piutang '+(pk?'terpilih ':'')+rp(tot)+'</div>';
+  if(n>0){L.forEach(x=>{if(rest<=0.005)return;const a=Math.min(x.sisa,rest);rest-=a;const full=a>=x.sisa-0.5;
+      t+='<div class="li"><span>'+esc(x.ts)+'<br><span class="mut">total '+rp(x.total)+'</span></span><b class="'+(full?'ok':'')+'">'+(full?'LUNAS ':'')+rp(a)+(full?'':' <span class="mut">(sisa '+rp(x.sisa-a)+')</span>')+'</b></div>'});
+    if(n>tot+0.5)t+='<div class="bad">Nominal melebihi total piutang.</div>'}
+  p.innerHTML=t}
+function plFill(){const cur=$('#plPel').value,gs=piGroups(),chk=new Set(plChecked());
+  $('#plPel').innerHTML=gs.map(g=>'<option value="'+esc(g.name)+'">'+esc(g.name)+' \u00b7 '+rp(g.sisa)+'</option>').join('');
+  if(gs.some(g=>g.name===cur))$('#plPel').value=cur;
+  const box=$('#plPick');box.classList.toggle('hide',$('#plMode').value!=='pilih');
+  box.innerHTML=D.piutang.filter(p=>(p.pel||'(tanpa nama)').trim()===$('#plPel').value).sort(plCmp).map(x=>'<label class="li" style="margin:0;color:inherit;font-size:14px"><span><input type="checkbox" value="'+esc(x.id)+'"'+(chk.has(x.id)?' checked':'')+' style="width:20px;height:20px;padding:0;margin-right:8px;vertical-align:middle">'+esc(x.ts)+'<br><span class="mut">total '+rp(x.total)+'</span></span><b>'+rp(x.sisa)+'</b></label>').join('');
+  plPrev()}
+$('#plPel').onchange=$('#plMode').onchange=plFill;$('#plAmt').oninput=plPrev;$('#plPick').onchange=plPrev;
+$('#plAll').onclick=()=>{$('#plAmt').value=String(Math.round(plList().reduce((a,x)=>a+x.sisa,0)*100)/100);plPrev()};
+$('#plSave').onclick=async e=>{const a=+$('#plAmt').value,pk=$('#plMode').value==='pilih',L=plList();
+  if(!$('#plPel').value||!(a>0))return say('Pilih pelanggan dan isi nominal.',true);
+  if(pk&&!plChecked().length)return say('Centang faktur yang dibayar.',true);
+  if(await act(e.target,()=>call('terimaPelunasanPelanggan',pin,{ids:L.map(x=>x.id),nominal:a,kas:$('#plKas').value,tanggal:$('#plTgl').value,catatan:$('#plNote').value}),'Pelunasan tersimpan.'))clear('#plAmt','#plNote')};
 let opn=[],RT=[];
 function drawOpn(){const b=$('#opList');b.textContent='';opn.forEach((l,i)=>{const s=itemOf(l.name).stock,d=l.fisik-s,r=document.createElement('div');r.className='li';
   r.innerHTML='<span>'+esc(l.name)+'<br><span class="mut">Sistem '+s+' → fisik '+l.fisik+'</span></span><b class="'+(d<0?'bad':'ok')+'">'+(d>0?'+':'')+d+'</b>';
@@ -544,9 +618,7 @@ function fillKat(){if(!D||!D.kategori)return;const cur=$('#mKat').value,L=D.kate
   $('#mKat').innerHTML=L.map(k=>'<option>'+esc(k)+'</option>').join('');if(L.includes(cur))$('#mKat').value=cur}
 $('#mSave').onclick=async e=>{const a=+$('#mAmt').value;if(!(a>0))return say('Isi nominal.',true);
   if(await act(e.target,()=>call('catatMutasi',pin,$('#mKas').value,$('#mJenis').value,$('#mKat').value,a,$('#mNote').value,$('#mTgl').value),'Mutasi tersimpan.'))clear('#mAmt','#mNote')};
-$('#plNota').onchange=()=>{const p=D.piutang.find(x=>x.id===$('#plNota').value);$('#plAmt').value=p?Math.round(p.sisa):''};
-$('#plSave').onclick=async e=>{const id=$('#plNota').value,a=+$('#plAmt').value;if(!id)return say('Pilih nota.',true);if(!(a>0))return say('Isi nominal.',true);
-  if(await act(e.target,()=>call('terimaPelunasan',pin,id,$('#plKas').value,a,$('#plTgl').value,$('#plNote').value),'Pelunasan tersimpan.'))clear('#plAmt','#plNote')};
+
 
 /* ---------- laporan ---------- */
 const pad2=n=>String(n).padStart(2,'0');
@@ -652,7 +724,7 @@ function htmlLR(r){
   h+='<div class="mut" style="margin-top:10px">'+r.nota+' nota pada periode ini. Dibayar saat nota: '+rp(r.tunai)+'. Belum dibayar saat nota (kredit): '+rp(r.kredit)+'.</div>';
   h+='<div class="mut">Total piutang saat ini (semua periode): '+rp(r.piutangTotal)+'.</div>';
   h+='<div class="mut" style="margin-top:6px">Dihitung dari penjualan, bukan dari uang masuk, jadi nota yang belum dibayar tetap masuk.</div>';
-  if(r.tanpaHpp>0)h+='<div class="bad" style="margin-top:6px">'+r.tanpaHpp+' baris barang terjual belum punya HPP, jadi laba bisa terlalu besar. Isi HPP di tab Stok.</div>';
+  if(r.tanpaHpp>0)h+='<div class="bad" style="margin-top:6px">'+r.tanpaHpp+' baris barang terjual belum punya HPP, jadi laba bisa terlalu besar. Isi HPP di Stok > Kelola stok.</div>';
   return h;
 }
 
@@ -671,16 +743,7 @@ function render(){
   $('#dlc').innerHTML=D.customers.map(c=>'<option value="'+esc(c)+'"></option>').join('');
   drawStok();
   const r=$('#recent');r.textContent='';
-  D.recent.forEach(s=>{
-    const d=document.createElement('div');d.className='rec'+(s.batal?' void':'');
-    const names=s.lines.map(l=>esc(l.name)+' ×'+l.qty+(l.unit?' '+esc(l.unit):'')).join(', ');
-    d.innerHTML='<div><b>'+(s.batal?'DIBATALKAN':rp(s.total))+'</b> <span class="mut">'+esc(s.ts)+(s.pel?' · '+esc(s.pel):'')+'</span></div><div class="mut">'+names+'</div>'+
-      (s.batal?'':'<div class="mut">CASH '+rp(s.cash)+' · BSI '+rp(s.bsi)+(s.sisa>0.5?' · <span class="amb"><b>Piutang '+rp(s.sisa)+'</b></span>':'')+'</div>');
-    if(!s.batal){const pb=document.createElement('button');pb.className='sm';pb.textContent='Cetak';pb.style.cssText='margin:4px 6px 0 0';pb.onclick=()=>cetakNota(s.id);d.appendChild(pb)}
-    if(D.role==='admin'&&!s.batal){const b=document.createElement('button');b.className='sm';b.textContent='Batal nota';b.style.marginTop='4px';
-      twoClick(b,s.id,btn=>act(btn,()=>call('batalNota',pin,s.id),'Nota dibatalkan.'));d.appendChild(b)}
-    r.appendChild(d);
-  });
+  D.recent.forEach(s=>r.appendChild(notaEl(s)));
   if(!D.recent.length)r.innerHTML='<div class="mut">Belum ada penjualan.</div>';
   if(D.role!=='admin')return;
   // kas
@@ -688,18 +751,14 @@ function render(){
   fillKat();
   // piutang
   $('#piTot').textContent=rp(D.piutang.reduce((a,p)=>a+p.sisa,0));
-  const pl=$('#piList');pl.textContent='';
-  D.piutang.forEach(p=>{
-    const d=document.createElement('div');d.className='li';
-    d.innerHTML='<span><b>'+esc(p.pel||'(tanpa nama)')+'</b> <span class="mut">'+esc(p.ts)+'<br>Total '+rp(p.total)+' · sisa </span><b class="amb">'+rp(p.sisa)+'</b></span>';
-    const b=document.createElement('button');b.className='sm';b.textContent='Terima bayar';
-    b.onclick=()=>{$('#plNota').value=p.id;$('#plAmt').value=Math.round(p.sisa);$('#plCard').scrollIntoView()};
-    d.appendChild(b);pl.appendChild(d);
-  });
-  if(!D.piutang.length)pl.innerHTML='<div class="mut">Tidak ada piutang.</div>';
-  const cur=$('#plNota').value;
-  $('#plNota').innerHTML=D.piutang.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.pel||'(tanpa nama)')+' · '+p.ts+' · sisa '+rp(p.sisa))+'</option>').join('');
-  if(D.piutang.some(p=>p.id===cur))$('#plNota').value=cur;
+  const pg=piGroups(),pl=$('#piList');pl.textContent='';
+  pg.forEach(g=>{const d=document.createElement('div');d.className='rec';
+    d.innerHTML='<div><b>'+esc(g.name)+'</b> <span class="mut">'+g.items.length+' faktur</span><b class="amb" style="float:right">'+rp(g.sisa)+'</b></div>'+g.items.slice().sort(plCmp).map(p=>'<div class="mut">'+esc(p.ts)+' \u00b7 total '+rp(p.total)+' \u00b7 sisa '+rp(p.sisa)+'</div>').join('');
+    const b=document.createElement('button');b.className='sm';b.textContent='Terima bayar';b.style.marginTop='4px';
+    b.onclick=()=>{$('#plPel').value=g.name;$('#plMode').value='auto';plFill();$('#plAmt').value=String(Math.round(g.sisa*100)/100);plPrev();$('#plCard').scrollIntoView({behavior:'smooth'})};
+    d.appendChild(b);pl.appendChild(d)});
+  if(!pg.length)pl.innerHTML='<div class="mut">Tidak ada piutang.</div>';
+  plFill();
   if(!window._fkf){window._fkf=1;fkFill()}drawPkHist();dflt('#pkTgl');if(D.tzWarn&&!window._tzw){window._tzw=1;say(D.tzWarn,true)}dflt('#htTgl');dflt('#rtTgl');dflt('#opTgl');dflt('#slTgl');
   $('#htTot').textContent=rp(D.hutang.reduce((a,x)=>a+x.sisa,0));
   $('#htList').innerHTML=D.hutang.map(x=>'<div class="li"><span><b>'+esc(x.sup)+'</b> '+esc(x.no)+'<br><span class="'+(x.lewat?'bad':'mut')+'">Tempo '+(x.tempo?dmy(x.tempo):'-')+(x.lewat?' (LEWAT)':'')+'</span></span><b>'+rp(x.sisa)+'</b></div>').join('')||'<div class="mut">Tidak ada hutang.</div>';
@@ -712,6 +771,7 @@ function render(){
       el.appendChild(d)});
     if(!arr.length)el.innerHTML='<div class="mut">Belum ada data.</div>'};
   hist($('#plList'),D.pelunasan,'p',x=>'<span>'+esc(x.pel||x.id)+' → '+esc(x.kas)+'<br><span class="mut">'+esc(x.ts)+'</span></span><span class="ok">'+(x.batal?'batal':'+'+rp(x.nom))+'</span>','Pelunasan');
+  hist($('#htHist'),D.hutangBayar||[],'h',x=>'<span>'+esc(x.note.replace(/\s*\[H[\w-]+\]/,'').replace(/^(DIBATALKAN \(semula [^)]*\) )?Hutang /,'$1'))+' → '+esc(x.kas)+'<br><span class="mut">'+esc(x.ts)+'</span></span><span class="bad">'+(x.batal?'batal':'-'+rp(x.nom))+'</span>','Kas');
   hist($('#mList'),D.mutasi,'k',x=>'<span>'+esc(x.kas)+' · '+esc(x.note||'-')+'<br><span class="mut">'+esc(x.ts)+(x.kat?' · '+esc(x.kat):'')+'</span></span><span class="'+(x.keluar?'bad':'ok')+'">'+(x.batal?'batal':(x.keluar?'-'+rp(x.keluar):'+'+rp(x.masuk)))+'</span>','Kas');
 }
 

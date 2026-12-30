@@ -72,19 +72,19 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
  tr{page-break-inside:avoid}.sec{break-after:avoid}
 }
 #fkOv{position:fixed;inset:0;background:#e9ebef;overflow:auto;z-index:99;padding:8px}
-.fkbar{display:flex;gap:8px;margin-bottom:8px}
+.fkbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .fkp{margin:0 auto;background:#fff;color:#000;font:12px/1.45 sans-serif;padding:10px;box-sizing:border-box;max-width:100%}
 .fkp table{width:100%;border-collapse:collapse}.fkp td{padding:2px 0;vertical-align:top}.fkp .r{text-align:right}
 .fkp .c{text-align:center}.fkp hr{border:0;border-top:1px dashed #000;margin:6px 0}.fkp .fkr{display:flex;justify-content:space-between}
 .fki{display:grid;grid-template-columns:1fr auto auto;column-gap:16px;padding:3px 0}.fki .r{text-align:right;white-space:nowrap}.fkj{grid-column:1/-1;text-align:right}
 #saldo{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}#saldo>div.tot2{grid-column:1/-1}#saldo b{white-space:nowrap}
-.prs{font:10.5pt/1.35 'Courier New',Courier,monospace;color:#000}
+.prs{font:700 11pt/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-text-stroke:.3px #000}
 .prs .phd{display:flex;justify-content:space-between;gap:12px}
 .prs .pnm{font:800 16pt/1.15 Arial,Helvetica,sans-serif;text-transform:uppercase}
 .prs .phr{min-width:230px}
 .prs .pjd{text-align:center;font-weight:bold;margin:4px 0 2px;letter-spacing:2px}
-.prs .pitw{min-height:34mm;border-bottom:2px solid #000}
-.prs table.pit{width:100%;border-collapse:collapse;border-top:2px solid #000}
+.prs .pitw{min-height:34mm;border-bottom:1px solid #000}
+.prs table.pit{width:100%;border-collapse:collapse;border-top:1px solid #000}
 .prs .pit th{border-bottom:1px solid #000;padding:2px 6px;text-align:left;font:bold 10pt Arial,Helvetica,sans-serif;color:#000;text-transform:none;letter-spacing:0}
 .prs .pit td{padding:1px 6px;vertical-align:top;border:0}
 .prs .pit .r{text-align:right}.prs .pit .pn{width:34px}.prs .pit .pq{width:110px;text-align:right;padding-right:16px}
@@ -95,8 +95,8 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
 .prs .psg span{font-size:9.5pt}
 .prs .ptr{display:flex;justify-content:space-between}.prs .ptr.b{font-weight:bold}
 .prs .pls{border-top:1px solid #000;margin:3px 0}
-@media print{.fkp.prs{zoom:1!important;width:100%!important}}
-@media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:0!important}}
+@media print{.fkp.prs{zoom:1!important;width:100%!important;padding:6mm 9mm!important}}
+@media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:4mm!important}}
 </style>
 </head>
 <body>
@@ -417,7 +417,7 @@ $('#htSave').onclick=async e=>{const a=+$('#htAmt').value,pk=$('#htMode').value=
   if(pk&&!ids.length)return say('Centang faktur yang mau dibayar.',true);
   if(await act(e.target,()=>call('bayarHutangSupplier',pin,{supplier:$('#htSup').value,ids:ids,nominal:a,kas:$('#htKas').value,tanggal:$('#htTgl').value}),'Pembayaran tersimpan.'))clear('#htAmt')};
 $('#kSave').onclick=async e=>{if(await act(e.target,()=>call('simpanKontak',pin,$('#kJenis').value,$('#kNama').value,$('#kHp').value,$('#kAl').value),'Kontak tersimpan.'))clear('#kNama','#kHp','#kAl')};
-const FK0={nama:'Toko',alamat:'',telp:'',judul:'FAKTUR PENJUALAN',footer:'Terima kasih',kertas:'80mm',harga:true,kota:'Banda Aceh',transfer:'BSI 7415551236 A/N SAFRIZAL'},FKW={'58mm':'58mm','80mm':'80mm','A4':'190mm','PRS':'9.5in'};
+const FK0={nama:'Toko Restu Warna',alamat:'Jl. AMD Manunggal XLI, No 4, Lamdom',telp:'WA 0813-6079-7710',judul:'FAKTUR',footer:'Terima kasih',kertas:'PRS',harga:true,kota:'Banda Aceh',transfer:'BSI 7415551236 A/N SAFRIZAL'},FKW={'58mm':'58mm','80mm':'80mm','A4':'190mm','PRS':'9.5in'};
 const fkc=()=>Object.assign({},FK0,(D&&D.fakturCfg)||{});
 function fkPrs(f,c){
   const sub=f.lines.reduce((a,l)=>a+l.qty*l.price,0),bayar=(f.cash||0)+(f.bsi||0);
@@ -444,14 +444,48 @@ function fkHtml(f,c){
     row('No',esc(f.id))+row('Tanggal',esc(f.tgl))+(f.pel?row('Pelanggan',esc(f.pel)):'')+'<hr>'+rows+'<hr>'+
     (f.ongkir>0?row('Jasa Antar',rp(f.ongkir)):'')+(f.adj?row(f.adj<0?'Diskon':'Pembulatan',f.adj<0?'-'+rp(-f.adj):rp(f.adj)):'')+row('<b>TOTAL</b>','<b>'+rp(f.total)+'</b>')+(c.footer?'<hr><div class="c">'+esc(c.footer)+'</div>':'');
 }
+function fkText(f,c){
+  const W=80,asc=s=>String(s==null?'':s).replace(/\u00d7/g,'x').replace(/[^\x20-\x7e]/g,'?'),pad=(s,n)=>(asc(s)+' '.repeat(n)).slice(0,n),rpad=(s,n)=>(' '.repeat(n)+asc(s)).slice(-n);
+  const ctr=(s,n)=>{s=asc(s).slice(0,n);const l=Math.floor((n-s.length)/2);return ' '.repeat(l)+s+' '.repeat(n-s.length-l)};
+  const two=(l,r,n)=>{l=asc(l);r=asc(r);return l+' '.repeat(Math.max(1,n-l.length-r.length))+r};
+  const wrap=(s,n)=>{s=asc(s);const o=[];while(s.length>n){let k=s.lastIndexOf(' ',n);if(k<n/2)k=n;o.push(s.slice(0,k).trimEnd());s=s.slice(k).trimStart()}o.push(s);return o};
+  const hx=!!c.harga,wName=48-(hx?13:0),dash='-'.repeat(W),out=[];
+  out.push(two(String(c.nama||'').toUpperCase(),(c.kota?c.kota+', ':'')+(f.tgl2||f.tgl),W));
+  out.push(two(c.alamat||'','Kepada',W));
+  out.push(two(c.telp||'',f.pel||'UMUM',W));
+  out.push('Invoice No. '+f.id);
+  out.push(ctr(c.judul||'FAKTUR',W));out.push(dash);
+  out.push(pad('No',3)+' '+rpad('Banyaknya',12)+' '+pad('Nama Barang',wName)+(hx?' '+rpad('Harga @',12):'')+' '+rpad('Jumlah',14));out.push(dash);
+  let rows=0;
+  f.lines.forEach((l,i)=>{const nm=wrap(l.name+(l.qty<0?' (retur)':''),wName);
+    nm.forEach((t,k)=>{out.push(k?pad('',3)+' '+pad('',12)+' '+pad(t,wName):rpad(i+1,3)+' '+rpad(l.qty+(l.unit?' '+l.unit:''),12)+' '+pad(t,wName)+(hx?' '+rpad('@'+nf(l.price),12):'')+' '+rpad(nf(l.qty*l.price),14));rows++})});
+  for(;rows<8;rows++)out.push('');
+  out.push(dash);
+  const sub=f.lines.reduce((a,l)=>a+l.qty*l.price,0),bayar=(f.cash||0)+(f.bsi||0),R=[],L=[];
+  R.push(two('SUBTOTAL',nf(sub),30));
+  if(f.ongkir>0)R.push(two('JASA ANTAR',nf(f.ongkir),30));
+  if(f.adj)R.push(two(f.adj<0?'DISKON':'PEMBULATAN',(f.adj<0?'-':'')+nf(Math.abs(f.adj)),30));
+  R.push('-'.repeat(30));R.push(two('TOTAL',nf(f.total),30));
+  if(f.total<0)R.push(two('DIKEMBALIKAN',nf(-bayar),30));else{R.push(two('BAYAR',nf(bayar),30));R.push(two('SISA',nf(f.sisa||0),30))}
+  L.push(ctr('Diperiksa Oleh',15)+' '+ctr('Pengantar',15)+' '+ctr('Penerima',15));L.push('');L.push('');
+  L.push('_'.repeat(15)+' '+'_'.repeat(15)+' '+'_'.repeat(15));
+  if(c.transfer)wrap('Transfer Via : '+c.transfer,48).forEach(t=>L.push(t));
+  if(f.note)wrap('Note : '+f.note,48).slice(0,2).forEach(t=>L.push(t));
+  for(let i=0;i<Math.max(L.length,R.length);i++)out.push((pad(L[i]||'',48)+'  '+(R[i]||'')).trimEnd());
+  const tot=Math.ceil(out.length/33)*33;while(out.length<tot)out.push('');   // 33 baris = 5,5 inci pada 6 baris/inci
+  return out.join('\r\n')+'\r\n';
+}
 function fkOpen(f,c){
   c=c||fkc();const old=document.getElementById('fkOv');if(old)old.remove();
   const ov=document.createElement('div');ov.id='fkOv';
-  ov.innerHTML='<div class="fkbar"><button class="pri" id="fkPrint">Cetak</button><button id="fkClose">Tutup</button></div><div class="fkp'+(c.kertas==='PRS'?' prs':'')+'" style="width:'+FKW[c.kertas]+(c.kertas==='PRS'&&innerWidth<930?';zoom:'+((innerWidth-20)/912):'')+'">'+fkHtml(f,c)+'</div>';
+  ov.innerHTML='<div class="fkbar"><button class="pri" id="fkPrint">Cetak</button>'+(c.kertas==='PRS'?'<button id="fkTxt">Unduh teks (matriks)</button><button id="fkCopy">Salin teks</button>':'')+'<button id="fkClose">Tutup</button></div><div class="fkp'+(c.kertas==='PRS'?' prs':'')+'" style="width:'+FKW[c.kertas]+(c.kertas==='PRS'&&innerWidth<930?';zoom:'+((innerWidth-20)/912):'')+'">'+fkHtml(f,c)+'</div>';
   document.body.appendChild(ov);
   document.getElementById('fkClose').onclick=()=>ov.remove();
+  const bt=document.getElementById('fkTxt'),bc=document.getElementById('fkCopy');
+  if(bt)bt.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fkText(f,c)],{type:'text/plain'}));a.download='Faktur-'+String(f.id).replace(/[^A-Za-z0-9_-]/g,'')+'.txt';document.body.appendChild(a);a.click();a.remove();say('File teks diunduh. Cetak lewat Notepad ke printer matriks.')};
+  if(bc)bc.onclick=async()=>{try{await navigator.clipboard.writeText(fkText(f,c));say('Teks disalin. Tempel di Notepad lalu cetak.')}catch(e){say('Gagal menyalin. Pakai Unduh teks.',true)}};
   document.getElementById('fkPrint').onclick=()=>{let st=document.getElementById('fkPage');if(!st){st=document.createElement('style');st.id='fkPage';document.head.appendChild(st)}
-    st.textContent='@page{size:'+(c.kertas==='A4'?'A4':(c.kertas==='PRS'?'9.5in 5.5in':FKW[c.kertas]+' auto'))+';margin:'+(c.kertas==='PRS'?'6mm 8mm':'4mm')+'}';document.body.classList.add('pfk');setTimeout(()=>window.print(),50)};
+    st.textContent='@page{size:'+(c.kertas==='A4'?'A4':(c.kertas==='PRS'?'9.5in 5.5in':FKW[c.kertas]+' auto'))+';margin:0}';document.body.classList.add('pfk');setTimeout(()=>window.print(),50)};
 }
 window.addEventListener('afterprint',()=>document.body.classList.remove('pfk'));
 async function cetakNota(id){try{fkOpen(await call('fakturNota',pin,id))}catch(e){say(msgOf(e),true)}}

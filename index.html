@@ -712,7 +712,8 @@ function htmlRekap(r){
   }else h+=none('Tidak ada pengeluaran.');
   h+=sec('UANG MASUK LAIN (PELUNASAN, SETORAN)');
   h+=r.masuk.length?tb([['Tgl'],['Dari'],['Jumlah',1]],r.masuk.map(m=>[dmy2(m.ts),esc(m.dari)+'<br><span class="mut">'+esc(m.kas)+'</span>',nf(m.nom)]),['','Total',nf(r.pelunasan+r.masukLain)]):none('Tidak ada.');
-  if(r.piutangBaru.length)h+=sec('PIUTANG BARU PERIODE INI')+tb([['Pelanggan'],['Piutang',1],['Sisa kini',1]],r.piutangBaru.map(p=>[esc(p.pel||'-')+'<br><span class="mut">'+esc(p.ts)+'</span>',nf(p.piutang),nf(p.sisa)]),['Total',nf(r.piutang),nf(r.piutangBaru.reduce((a,p)=>a+p.sisa,0))]);
+  {const pk=r.piutangKini||[],jam=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+   h+=sec('PIUTANG SAAT INI ('+jam+')')+(pk.length?tb([['Pelanggan'],['Baru periode ini',1],['Total piutang',1]],pk.map(p=>[esc(p.name)+'<br><span class="mut">'+p.n+' faktur</span>',p.baru>0.5?nf(p.baru):'-',nf(p.sisa)]),['Total',nf(pk.reduce((a,p)=>a+p.baru,0)),nf(pk.reduce((a,p)=>a+p.sisa,0))]):none('Tidak ada piutang.'))}
   return h;
 }
 const dmy2=s=>s.slice(0,8); // dd/MM/yy dari server

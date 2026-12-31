@@ -1,6 +1,6 @@
 {
  "name": "Laporan Toko",
- "short_name": "Toko",
+ "short_name": "RestuWarnaAccSys",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

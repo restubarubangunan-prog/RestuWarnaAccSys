@@ -202,7 +202,7 @@ nav button span{font-size:10.5px;letter-spacing:-.1px}
 </section>
 
 <section id="p-keu" class="hide adm">
-  <div class="seg" data-p="keu"><button class="on" data-s="kas">Kas</button><button data-s="piutang">Piutang</button><button data-s="hutang">Hutang</button><button data-s="mutasi">Mutasi</button><button data-s="data">Data</button></div>
+  <div class="seg" data-p="keu"><button class="on" data-s="kas">Kas</button><button data-s="piutang">Piutang</button><button data-s="hutang">Hutang</button><button data-s="giro" id="segGiro">Cek/Giro</button><button data-s="mutasi">Mutasi</button><button data-s="data">Data</button></div>
   <div class="sub" id="s-kas">
     <div class="card"><h2>Saldo kas</h2><div class="big" id="saldo"></div></div><div class="card"><h2>Riwayat mutasi</h2><div id="mList"></div></div>
   </div>
@@ -211,7 +211,8 @@ nav button span{font-size:10.5px;letter-spacing:-.1px}
       <label>Pelanggan</label><select id="plPel"></select>
       <label>Cara alokasi pembayaran</label><select id="plMode"><option value="auto">Otomatis: faktur terlama dulu</option><option value="pilih">Pilih faktur sendiri</option></select>
       <div id="plPick" class="hide"></div>
-      <div class="row"><div><label>Nominal diterima (Rp)</label><input id="plAmt" type="number" inputmode="decimal"></div><div><label>Masuk ke kas</label><select id="plKas"><option>CASH</option><option>BSI</option></select></div></div>
+      <label>Cara terima</label><select id="plCara"><option value="uang">Tunai / Transfer (langsung)</option><option value="surat">Cek / Giro / Bank note / Tanda terima</option></select><div id="plGiro" class="hide"><div class="row"><div><label>Jenis surat</label><select id="plSurat"><option>Cek</option><option>Giro</option><option>Bank note</option><option>Tanda terima</option></select></div><div><label>No. surat</label><input id="plNo"></div></div><label>Jatuh tempo surat</label><input id="plTempo" type="date"><div class="mut">Uang belum berpindah. Proses nanti di submenu Cek/Giro.</div></div>
+      <div class="row"><div><label>Nominal diterima (Rp)</label><input id="plAmt" type="number" inputmode="decimal"></div><div id="plKasW"><label>Masuk ke kas</label><select id="plKas"><option>CASH</option><option>BSI</option></select></div></div>
       <div class="row"><div><label>Tanggal</label><input id="plTgl" type="date"></div><div><label>Catatan</label><input id="plNote"></div></div>
       <button class="sm" id="plAll" type="button" style="margin-top:6px">Isi sesuai total piutang</button><div id="plPrev" style="margin-top:8px"></div>
       <button class="pri full" id="plSave" style="margin-top:8px">Simpan pelunasan</button></div><div class="card"><h2>Piutang terbayar</h2><div id="plList"></div></div>
@@ -221,10 +222,15 @@ nav button span{font-size:10.5px;letter-spacing:-.1px}
       <label>Supplier</label><select id="htSup"></select>
       <label>Cara alokasi pembayaran</label><select id="htMode"><option value="auto">Otomatis: faktur terlama dulu</option><option value="pilih">Pilih faktur sendiri</option></select>
       <div id="htPick" class="hide"></div>
-      <div class="row"><div><label>Nominal bayar (Rp)</label><input id="htAmt" type="number" inputmode="decimal"></div><div><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
+      <label>Cara bayar</label><select id="htCara"><option value="uang">Tunai / Transfer (langsung)</option><option value="surat">Cek / Giro / Bank note / Tanda terima</option></select><div id="htGiro" class="hide"><div class="row"><div><label>Jenis surat</label><select id="htSurat"><option>Cek</option><option>Giro</option><option>Bank note</option><option>Tanda terima</option></select></div><div><label>No. surat</label><input id="htNo"></div></div><label>Jatuh tempo surat</label><input id="htTempo" type="date"><div class="mut">Uang belum berpindah. Proses nanti di submenu Cek/Giro.</div></div>
+      <div class="row"><div><label>Nominal bayar (Rp)</label><input id="htAmt" type="number" inputmode="decimal"></div><div id="htKasW"><label>Kas</label><select id="htKas"><option>CASH</option><option>BSI</option></select></div></div>
       <label>Tanggal bayar</label><input id="htTgl" type="date">
       <button class="sm" id="htAll" type="button" style="margin-top:6px">Isi sesuai total hutang</button><div id="htPrev" style="margin-top:8px"></div>
       <button class="pri full" id="htSave" style="margin-top:8px">Bayar hutang</button></div><div class="card"><h2>Hutang dibayar</h2><div id="htHist"></div></div>
+  </div>
+  <div class="sub hide" id="s-giro">
+    <div class="card"><h2>Cek / Giro / Tanda terima belum cair</h2><div id="grList"></div></div>
+    <div class="card"><h2>Riwayat</h2><div id="grHist"></div></div>
   </div>
   <div class="sub hide" id="s-mutasi">
     <div class="card"><h2>Catat mutasi kas (biaya, operasional, prive)</h2>
@@ -419,7 +425,7 @@ $('#fbSave').onclick=async e=>{if(!beli.length)return say('Belum ada barang di f
 const htCmp=(a,b)=>(a.tgl||'').localeCompare(b.tgl||'')||(a.tempo||'').localeCompare(b.tempo||'')||a.id.localeCompare(b.id);
 const htChecked=()=>[...document.querySelectorAll('#htPick input:checked')].map(i=>i.value);
 function htList(){const s=$('#htSup').value,sel=$('#htMode').value==='pilih'?htChecked():null;
-  return (D.hutang||[]).filter(x=>x.sup===s&&(!sel||sel.includes(x.id))).sort(htCmp)}
+  return (D.hutang||[]).filter(x=>x.sup===s&&(!sel||sel.includes(x.id))).sort(htCmp).map(p=>Object.assign({},p,{sisa:p.sisa-(p.giro||0)})).filter(p=>p.sisa>0.5)}
 function htPrev(){const L=htList(),tot=L.reduce((a,x)=>a+x.sisa,0),n=+$('#htAmt').value||0,pk=$('#htMode').value==='pilih',p=$('#htPrev');let rest=n;
   if(!L.length){p.innerHTML='<div class="mut">'+(pk?'Centang faktur yang mau dibayar.':'Tidak ada hutang.')+'</div>';return}
   let t='<div class="mut">Total hutang '+(pk?'terpilih ':'')+rp(tot)+'</div>';
@@ -441,6 +447,7 @@ $('#htAll').onclick=()=>{$('#htAmt').value=String(Math.round(htList().reduce((a,
 $('#htSave').onclick=async e=>{const a=+$('#htAmt').value,pk=$('#htMode').value==='pilih',ids=pk?htChecked():null;
   if(!$('#htSup').value||!(a>0))return say('Pilih supplier dan isi nominal.',true);
   if(pk&&!ids.length)return say('Centang faktur yang mau dibayar.',true);
+  if($('#htCara').value==='surat'){if(await act(e.target,()=>call('simpanGiro',pin,{arah:'HUTANG',ids:htList().map(x=>x.id),nominal:a,surat:$('#htSurat').value,noSurat:$('#htNo').value,tempo:$('#htTempo').value,tanggal:$('#htTgl').value}),'Surat dicatat. Proses saat cair.'))clear('#htAmt','#htNo','#htTempo');return}
   if(await act(e.target,()=>call('bayarHutangSupplier',pin,{supplier:$('#htSup').value,ids:ids,nominal:a,kas:$('#htKas').value,tanggal:$('#htTgl').value}),'Pembayaran tersimpan.'))clear('#htAmt')};
 $('#kSave').onclick=async e=>{if(await act(e.target,()=>call('simpanKontak',pin,$('#kJenis').value,$('#kNama').value,$('#kHp').value,$('#kAl').value),'Kontak tersimpan.'))clear('#kNama','#kHp','#kAl')};
 const FK0={nama:'Toko Restu Warna',alamat:'Jl. AMD Manunggal XLI, No 4, Lamdom',telp:'WA 0813-6079-7710',judul:'FAKTUR',footer:'Terima kasih',kertas:'PRS',harga:true,kota:'Banda Aceh',transfer:'BSI 7415551236 A/N SAFRIZAL'},FKW={'58mm':'58mm','80mm':'80mm','A4':'190mm','PRS':'9.5in'};
@@ -568,7 +575,7 @@ const plChecked=()=>[...document.querySelectorAll('#plPick input:checked')].map(
 function piGroups(){const m={};D.piutang.forEach(p=>{const k=(p.pel||'(tanpa nama)').trim(),g=m[k]||(m[k]={name:k,items:[],sisa:0});g.items.push(p);g.sisa+=p.sisa});
   return Object.keys(m).map(k=>m[k]).sort((a,b)=>a.name.localeCompare(b.name,'id'))}
 function plList(){const g=$('#plPel').value,sel=$('#plMode').value==='pilih'?plChecked():null;
-  return D.piutang.filter(p=>(p.pel||'(tanpa nama)').trim()===g&&(!sel||sel.includes(p.id))).sort(plCmp)}
+  return D.piutang.filter(p=>(p.pel||'(tanpa nama)').trim()===g&&(!sel||sel.includes(p.id))).sort(plCmp).map(p=>Object.assign({},p,{sisa:p.sisa-(p.giro||0)})).filter(p=>p.sisa>0.5)}
 function plPrev(){const L=plList(),tot=L.reduce((a,x)=>a+x.sisa,0),n=+$('#plAmt').value||0,pk=$('#plMode').value==='pilih',p=$('#plPrev');let rest=n;
   if(!L.length){p.innerHTML='<div class="mut">'+(pk?'Centang faktur yang dibayar.':'Tidak ada piutang.')+'</div>';return}
   let t='<div class="mut">Total piutang '+(pk?'terpilih ':'')+rp(tot)+'</div>';
@@ -587,6 +594,7 @@ $('#plAll').onclick=()=>{$('#plAmt').value=String(Math.round(plList().reduce((a,
 $('#plSave').onclick=async e=>{const a=+$('#plAmt').value,pk=$('#plMode').value==='pilih',L=plList();
   if(!$('#plPel').value||!(a>0))return say('Pilih pelanggan dan isi nominal.',true);
   if(pk&&!plChecked().length)return say('Centang faktur yang dibayar.',true);
+  if($('#plCara').value==='surat'){if(await act(e.target,()=>call('simpanGiro',pin,{arah:'PIUTANG',ids:L.map(x=>x.id),nominal:a,surat:$('#plSurat').value,noSurat:$('#plNo').value,tempo:$('#plTempo').value,tanggal:$('#plTgl').value}),'Surat dicatat. Proses saat cair.'))clear('#plAmt','#plNo','#plTempo');return}
   if(await act(e.target,()=>call('terimaPelunasanPelanggan',pin,{ids:L.map(x=>x.id),nominal:a,kas:$('#plKas').value,tanggal:$('#plTgl').value,catatan:$('#plNote').value}),'Pelunasan tersimpan.'))clear('#plAmt','#plNote')};
 const tglIni=()=>new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Jakarta'}).replace(/\//g,'.');
 function rekapHtml(nama,L,c){
@@ -621,6 +629,24 @@ function rekapOpen(nama,L){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='Rekap-Piutang-'+nama.replace(/[^A-Za-z0-9_-]+/g,'-')+'.txt';document.body.appendChild(a);a.click();a.remove();say('File teks diunduh. Cetak lewat Notepad ke printer matriks.')};
 }
 async function cetakRekap(nama,ids,btn){btn.disabled=true;try{rekapOpen(nama,await call('rekapPiutang',pin,ids))}catch(e){say(msgOf(e),true)}finally{btn.disabled=false}}
+['pl','ht'].forEach(p=>{$('#'+p+'Cara').onchange=()=>{const s=$('#'+p+'Cara').value==='surat';$('#'+p+'Giro').classList.toggle('hide',!s);$('#'+p+'KasW').classList.toggle('hide',s)}});
+function drawGiro(){
+  const all=D.giro||[],open=all.filter(x=>x.status==='BELUM'),box=$('#grList'),hs=$('#grHist');box.textContent='';hs.textContent='';
+  const due=open.filter(x=>x.tempo<=D.today).length;$('#segGiro').textContent='Cek/Giro'+(due?' ('+due+')':'');
+  const head=x=>'<div><b>'+(x.arah==='PIUTANG'?'Terima dari ':'Bayar ke ')+esc(x.pihak)+'</b><b class="'+(x.arah==='PIUTANG'?'ok':'amb')+'" style="float:right">'+rp(x.nom)+'</b></div><div class="mut">'+esc(x.surat)+' '+esc(x.no)+' \u00b7 dicatat '+esc(x.tgl)+'</div>';
+  open.forEach(x=>{const d=document.createElement('div');d.className='rec';
+    d.innerHTML=head(x)+'<div class="'+(x.tempo<=D.today?'bad':'mut')+'">Jatuh tempo '+dmy(x.tempo)+(x.tempo<=D.today?' (sudah jatuh tempo)':'')+'</div>';
+    const go=document.createElement('button');go.className='sm';go.textContent='Proses cair';go.style.cssText='margin:4px 6px 0 0';
+    const no=document.createElement('button');no.className='sm';no.textContent='Batal / ditolak';no.style.marginTop='4px';
+    const f=document.createElement('div');f.className='hide';
+    f.innerHTML='<div class="row"><div><label>'+(x.arah==='PIUTANG'?'Masuk ke kas':'Dipotong dari kas')+'</label><select><option>BSI</option><option>CASH</option></select></div><div><label>Tanggal cair</label><input type="date" value="'+esc(D.today)+'"></div></div><button class="pri full" style="margin-top:8px">Ya, proses sekarang</button>';
+    go.onclick=()=>f.classList.toggle('hide');
+    const ok=f.querySelector('button');ok.onclick=()=>act(ok,()=>call('cairGiro',pin,{id:x.id,kas:f.querySelector('select').value,tanggal:f.querySelector('input').value}),'Sudah diproses. Saldo kas diperbarui.');
+    twoClick(no,x.id,b=>act(b,()=>call('batalGiro',pin,x.id),'Surat dibatalkan.'));
+    d.append(go,no,f);box.appendChild(d)});
+  if(!open.length)box.innerHTML='<div class="mut">Tidak ada surat yang menunggu dicairkan.</div>';
+  all.filter(x=>x.status!=='BELUM').forEach(x=>{const d=document.createElement('div');d.className='rec';d.innerHTML=head(x)+'<div class="'+(x.status==='CAIR'?'ok':'bad')+'">'+(x.status==='CAIR'?'Cair '+esc(x.cair)+' ke/dari '+esc(x.kas):'Dibatalkan')+'</div>';hs.appendChild(d)});
+  if(!hs.firstChild)hs.innerHTML='<div class="mut">Belum ada.</div>'}
 let opn=[],RT=[];
 function drawOpn(){const b=$('#opList');b.textContent='';opn.forEach((l,i)=>{const s=itemOf(l.name).stock,d=l.fisik-s,r=document.createElement('div');r.className='li';
   r.innerHTML='<span>'+esc(l.name)+'<br><span class="mut">Sistem '+s+' → fisik '+l.fisik+'</span></span><b class="'+(d<0?'bad':'ok')+'">'+(d>0?'+':'')+d+'</b>';
@@ -789,7 +815,7 @@ function render(){
   $('#piTot').textContent=rp(D.piutang.reduce((a,p)=>a+p.sisa,0));
   const pg=piGroups(),pl=$('#piList');pl.textContent='';
   pg.forEach(g=>{const d=document.createElement('div');d.className='rec';
-    d.innerHTML='<div><b>'+esc(g.name)+'</b> <span class="mut">'+g.items.length+' faktur</span><b class="amb" style="float:right">'+rp(g.sisa)+'</b></div>'+g.items.slice().sort(plCmp).map(p=>'<div class="mut">'+esc(p.ts)+' \u00b7 total '+rp(p.total)+' \u00b7 sisa '+rp(p.sisa)+'</div>').join('');
+    d.innerHTML='<div><b>'+esc(g.name)+'</b> <span class="mut">'+g.items.length+' faktur</span><b class="amb" style="float:right">'+rp(g.sisa)+'</b></div>'+g.items.slice().sort(plCmp).map(p=>'<div class="mut">'+esc(p.ts)+' \u00b7 total '+rp(p.total)+' \u00b7 sisa '+rp(p.sisa)+(p.giro>0?' \u00b7 dalam cek/giro '+rp(p.giro):'')+'</div>').join('');
     const b=document.createElement('button');b.className='sm';b.textContent='Terima bayar';b.style.marginTop='4px';
     b.onclick=()=>{$('#plPel').value=g.name;$('#plMode').value='auto';plFill();$('#plAmt').value=String(Math.round(g.sisa*100)/100);plPrev();$('#plCard').scrollIntoView({behavior:'smooth'})};
     d.appendChild(b);
@@ -797,6 +823,7 @@ function render(){
     rb.onclick=()=>cetakRekap(g.name,g.items.map(p=>p.id),rb);d.appendChild(rb);pl.appendChild(d)});
   if(!pg.length)pl.innerHTML='<div class="mut">Tidak ada piutang.</div>';
   plFill();
+  drawGiro();
   if(!window._fkf){window._fkf=1;fkFill()}drawPkHist();dflt('#pkTgl');if(D.tzWarn&&!window._tzw){window._tzw=1;say(D.tzWarn,true)}dflt('#htTgl');dflt('#rtTgl');dflt('#opTgl');dflt('#slTgl');
   $('#htTot').textContent=rp(D.hutang.reduce((a,x)=>a+x.sisa,0));
   $('#htList').innerHTML=D.hutang.map(x=>'<div class="li"><span><b>'+esc(x.sup)+'</b> '+esc(x.no)+'<br><span class="'+(x.lewat?'bad':'mut')+'">Tempo '+(x.tempo?dmy(x.tempo):'-')+(x.lewat?' (LEWAT)':'')+'</span></span><b>'+rp(x.sisa)+'</b></div>').join('')||'<div class="mut">Tidak ada hutang.</div>';

@@ -101,6 +101,8 @@ nav button.on{color:var(--pri);background:rgba(255,255,255,.85);box-shadow:0 2px
 .seg button.on{background:#fff;color:var(--pri);box-shadow:0 1px 6px rgba(16,24,40,.14)}
 button.sm.pri{background:linear-gradient(180deg,#3b82f6,#2563eb);color:#fff;border-color:#2563eb;box-shadow:0 4px 12px rgba(37,99,235,.28)}
 nav button span{font-size:10.5px;letter-spacing:-.1px}
+.fkp.pg{margin:0 auto 12px;min-height:5.5in}.prs .pit .pjm td{border-top:1px solid #000;font-weight:800}
+@media print{.fkp.pg{min-height:0;break-after:page;page-break-after:always}.fkp.pg:last-child{break-after:auto;page-break-after:auto}}
 @media print{.fkp.prs{zoom:1!important;width:100%!important;padding:6mm 9mm!important}}
 @media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:4mm!important}}
 </style>
@@ -586,6 +588,39 @@ $('#plSave').onclick=async e=>{const a=+$('#plAmt').value,pk=$('#plMode').value=
   if(!$('#plPel').value||!(a>0))return say('Pilih pelanggan dan isi nominal.',true);
   if(pk&&!plChecked().length)return say('Centang faktur yang dibayar.',true);
   if(await act(e.target,()=>call('terimaPelunasanPelanggan',pin,{ids:L.map(x=>x.id),nominal:a,kas:$('#plKas').value,tanggal:$('#plTgl').value,catatan:$('#plNote').value}),'Pelunasan tersimpan.'))clear('#plAmt','#plNote')};
+const tglIni=()=>new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Jakarta'}).replace(/\//g,'.');
+function rekapHtml(nama,L,c){
+  const row=(x,i)=>'<tr><td class="pn">'+(i+1)+'</td><td>'+esc(x.ts.split(' ')[0])+'</td><td>'+esc(x.faktur?x.id:'Saldo lama')+'</td><td class="r">'+nf(x.total)+'</td><td class="r">'+nf(x.total-x.sisa)+'</td><td class="r">'+nf(x.sisa)+'</td></tr>';
+  const sum=k=>L.reduce((a,x)=>a+k(x),0);
+  return '<div class="phd"><div><div class="pnm">'+esc(c.nama)+'</div><div>'+esc(c.alamat)+'</div><div>'+esc(c.telp)+'</div></div><div class="phr"><div>'+esc(c.kota)+', '+tglIni()+'</div><div>Konsumen</div><div><b>'+esc(nama)+'</b></div></div></div>'+
+    '<div class="pjd">REKAP PIUTANG</div><table class="pit"><thead><tr><th>No.</th><th>Tanggal</th><th>No. Faktur</th><th class="r">Total</th><th class="r">Dibayar</th><th class="r">Sisa</th></tr></thead><tbody>'+L.map(row).join('')+
+    '<tr class="pjm"><td></td><td colspan="2">JUMLAH ('+L.length+' faktur)</td><td class="r">'+nf(sum(x=>x.total))+'</td><td class="r">'+nf(sum(x=>x.total-x.sisa))+'</td><td class="r">'+nf(sum(x=>x.sisa))+'</td></tr></tbody></table>'+
+    '<div style="margin-top:8px"><b>SISA YANG BELUM DIBAYAR : '+rp(sum(x=>x.sisa))+'</b></div>'+(c.transfer?'<div>Transfer Via : '+esc(c.transfer)+'</div>':'');
+}
+function rekapText(nama,L,c){
+  const a=s=>String(s==null?'':s).replace(/[^\x20-\x7e]/g,'?'),p=(s,n)=>(a(s)+' '.repeat(n)).slice(0,n),r=(s,n)=>(' '.repeat(n)+a(s)).slice(-n),sum=k=>L.reduce((t,x)=>t+k(x),0),dash='-'.repeat(80);
+  const row=(no,tgl,fk,t,b,s)=>r(no,2)+' '+p(tgl,8)+' '+p(fk,20)+' '+r(t,13)+' '+r(b,13)+' '+r(s,14);
+  const o=[a(c.nama).toUpperCase(),a(c.alamat),'','REKAP PIUTANG','Konsumen    : '+a(nama),'Per tanggal : '+tglIni(),dash,row('No','Tanggal','No. Faktur','Total','Dibayar','Sisa'),dash];
+  L.forEach((x,i)=>o.push(row(i+1,x.ts.split(' ')[0],x.faktur?x.id:'Saldo lama',nf(x.total),nf(x.total-x.sisa),nf(x.sisa))));
+  o.push(dash,row('','','JUMLAH',nf(sum(x=>x.total)),nf(sum(x=>x.total-x.sisa)),nf(sum(x=>x.sisa))),'','SISA YANG BELUM DIBAYAR : '+a(rp(sum(x=>x.sisa))));
+  if(c.transfer)o.push('Transfer Via : '+a(c.transfer));
+  const n=Math.ceil(o.length/33)*33;while(o.length<n)o.push('');
+  return o.join('\r\n')+'\r\n';
+}
+function rekapOpen(nama,L){
+  const c=Object.assign({},fkc(),{kertas:'PRS'}),old=document.getElementById('fkOv');if(old)old.remove();
+  const z=innerWidth<930?';zoom:'+((innerWidth-20)/912):'',page=t=>'<div class="fkp prs pg" style="width:9.5in'+z+'">'+t+'</div>';
+  const ov=document.createElement('div');ov.id='fkOv';
+  ov.innerHTML='<div class="fkbar"><button class="pri" id="rkPrint">Cetak</button><button id="rkTxt">Unduh teks (matriks)</button><button id="rkClose">Tutup</button></div>'+page(rekapHtml(nama,L,c))+L.filter(x=>x.faktur).map(x=>page(fkPrs(x.faktur,c))).join('');
+  document.body.appendChild(ov);
+  document.getElementById('rkClose').onclick=()=>ov.remove();
+  document.getElementById('rkPrint').onclick=()=>{let st=document.getElementById('fkPage');if(!st){st=document.createElement('style');st.id='fkPage';document.head.appendChild(st)}
+    st.textContent='@page{size:9.5in 5.5in;margin:0}';const t0=document.title;document.title='Rekap Piutang '+nama+' '+tglIni();window.addEventListener('afterprint',()=>{document.title=t0},{once:true});
+    document.body.classList.add('pfk');setTimeout(()=>window.print(),50)};
+  document.getElementById('rkTxt').onclick=()=>{const txt=rekapText(nama,L,c)+L.filter(x=>x.faktur).map(x=>fkText(x.faktur,c)).join('');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='Rekap-Piutang-'+nama.replace(/[^A-Za-z0-9_-]+/g,'-')+'.txt';document.body.appendChild(a);a.click();a.remove();say('File teks diunduh. Cetak lewat Notepad ke printer matriks.')};
+}
+async function cetakRekap(nama,ids,btn){btn.disabled=true;try{rekapOpen(nama,await call('rekapPiutang',pin,ids))}catch(e){say(msgOf(e),true)}finally{btn.disabled=false}}
 let opn=[],RT=[];
 function drawOpn(){const b=$('#opList');b.textContent='';opn.forEach((l,i)=>{const s=itemOf(l.name).stock,d=l.fisik-s,r=document.createElement('div');r.className='li';
   r.innerHTML='<span>'+esc(l.name)+'<br><span class="mut">Sistem '+s+' → fisik '+l.fisik+'</span></span><b class="'+(d<0?'bad':'ok')+'">'+(d>0?'+':'')+d+'</b>';
@@ -757,7 +792,9 @@ function render(){
     d.innerHTML='<div><b>'+esc(g.name)+'</b> <span class="mut">'+g.items.length+' faktur</span><b class="amb" style="float:right">'+rp(g.sisa)+'</b></div>'+g.items.slice().sort(plCmp).map(p=>'<div class="mut">'+esc(p.ts)+' \u00b7 total '+rp(p.total)+' \u00b7 sisa '+rp(p.sisa)+'</div>').join('');
     const b=document.createElement('button');b.className='sm';b.textContent='Terima bayar';b.style.marginTop='4px';
     b.onclick=()=>{$('#plPel').value=g.name;$('#plMode').value='auto';plFill();$('#plAmt').value=String(Math.round(g.sisa*100)/100);plPrev();$('#plCard').scrollIntoView({behavior:'smooth'})};
-    d.appendChild(b);pl.appendChild(d)});
+    d.appendChild(b);
+    const rb=document.createElement('button');rb.className='sm';rb.textContent='Cetak rekap';rb.style.cssText='margin:4px 0 0 6px';
+    rb.onclick=()=>cetakRekap(g.name,g.items.map(p=>p.id),rb);d.appendChild(rb);pl.appendChild(d)});
   if(!pg.length)pl.innerHTML='<div class="mut">Tidak ada piutang.</div>';
   plFill();
   if(!window._fkf){window._fkf=1;fkFill()}drawPkHist();dflt('#pkTgl');if(D.tzWarn&&!window._tzw){window._tzw=1;say(D.tzWarn,true)}dflt('#htTgl');dflt('#rtTgl');dflt('#opTgl');dflt('#slTgl');

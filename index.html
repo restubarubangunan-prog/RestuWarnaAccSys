@@ -103,6 +103,8 @@ button.sm.pri{background:linear-gradient(180deg,#3b82f6,#2563eb);color:#fff;bord
 nav button span{font-size:10.5px;letter-spacing:-.1px}
 .fkp.pg{margin:0 auto 12px;min-height:5.5in}.prs .pit .pjm td{border-top:1px solid #000;font-weight:800}
 @media print{.fkp.pg{min-height:0;break-after:page;page-break-after:always}.fkp.pg:last-child{break-after:auto;page-break-after:auto}}
+#sync{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:60;background:#fff;border:1px solid var(--bd);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--mut);box-shadow:0 2px 10px rgba(16,24,40,.14);max-width:92%;text-align:center}
+@media print{#sync{display:none!important}}
 @media print{.fkp.prs{zoom:1!important;width:100%!important;padding:6mm 9mm!important}}
 @media print{body.pfk>*:not(#fkOv){display:none!important}.fkbar{display:none!important}#fkOv{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.fkp{margin:0!important;padding:4mm!important}}
 </style>
@@ -276,6 +278,7 @@ nav button span{font-size:10.5px;letter-spacing:-.1px}
     </div>
   </section>
 </main>
+<div id="sync" class="hide"></div>
 <nav><button data-t="kasir" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.7l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.4-6.6H6.2"/></svg><span>Kasir</span></button><button data-t="beli" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Pembelian</span></button><button data-t="stok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Stok</span></button><button data-t="keu" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M21 11h-4a2 2 0 0 0 0 4h4v-4z"/></svg><span>Keuangan</span></button><button data-t="lap" class="adm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8"/><path d="M2 20h20"/></svg><span>Laporan</span></button></nav>
 </div>
 
@@ -301,23 +304,43 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 /* ---------- login ---------- */
 function showLogin(err){pin='';D=null;lapDone=false;$('#rCard').style.display='none';document.body.classList.remove('shot');store.set('');$('#app').classList.add('hide');$('#login').classList.remove('hide');$('#lerr').textContent=err||'';$('#pin').value=''}
+let seq=0,pending=null;
+const hashPin=async p=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rw:'+p));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}};
+// salinan data terakhir di HP ini (hanya dibuka dengan PIN yang sama), supaya aplikasi langsung tampil
+const dcache={get(k){try{return k?JSON.parse(localStorage.getItem('kdata:'+k)):null}catch(e){return null}},set(k,d){try{k&&localStorage.setItem('kdata:'+k,JSON.stringify(d))}catch(e){}},del(k){try{localStorage.removeItem('kdata:'+k)}catch(e){}}};
+function statusData(t){const e=$('#sync');e.textContent=t;e.classList.toggle('hide',!t)}
+function safeRender(){const a=document.activeElement;
+  if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){a.addEventListener('blur',()=>setTimeout(()=>{if(D)safeRender()},150),{once:true});return}
+  render()}
+function bukaApp(d){D=d;document.body.dataset.role=D.role;$('#login').classList.add('hide');$('#app').classList.remove('hide');cart=[blankLine()];render()}
+function segarkan(){
+  const n=++seq,p=pin;statusData('Memperbarui data\u2026');
+  return pending=call('getData',p).then(async d=>{
+    if(n!==seq||p!==pin)return;
+    D=d;document.body.dataset.role=D.role;safeRender();statusData('');dcache.set(await hashPin(p),d);
+  }).catch(async e=>{
+    if(n!==seq||p!==pin)return;
+    const m=msgOf(e);
+    if(m==='PIN salah'){dcache.del(await hashPin(p));showLogin('PIN salah atau sudah berubah.')}
+    else statusData('Gagal memperbarui, data yang tampil mungkin lama. Ketuk Muat ulang.')})}
 async function login(p){
   $('#go').disabled=true;
-  try{pin=p;D=await call('getData',p);store.set(p);document.body.dataset.role=D.role;
-    $('#login').classList.add('hide');$('#app').classList.remove('hide');cart=[blankLine()];render()}
-  catch(e){showLogin(msgOf(e))}
+  try{pin=p;const k=await hashPin(p),c=dcache.get(k);
+    if(c){c.today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});store.set(p);bukaApp(c);segarkan()}
+    else{statusData('Memuat data pertama kali\u2026');const d=await call('getData',p);statusData('');store.set(p);dcache.set(k,d);bukaApp(d)}}
+  catch(e){statusData('');showLogin(msgOf(e))}
   finally{$('#go').disabled=false}
 }
 $('#go').onclick=()=>{const p=$('#pin').value.trim();if(p)login(p)};
 $('#pin').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#logout').onclick=()=>showLogin('');
-async function reload(){try{D=await call('getData',pin);render()}catch(e){if(msgOf(e)==='PIN salah')showLogin('PIN sudah berubah, masuk lagi.');else say(msgOf(e),true)}}
+async function reload(){await segarkan();if(D&&D.role==='admin'&&D.ms)say('Data terbaru dimuat (server '+(D.ms/1000).toFixed(1)+' detik).')}
 $('#reload').onclick=reload;
 
 /* ---------- aksi umum ---------- */
 async function act(btn,fn,okMsg){
   btn.disabled=true;
-  try{await fn();D=await call('getData',pin);say(okMsg);return true}
+  try{await fn();say(okMsg);segarkan();return true}
   catch(e){const m=msgOf(e);if(m==='PIN salah')showLogin('PIN sudah berubah, masuk lagi.');else say(m,true);return false}
   finally{btn.disabled=false;if(D)render()}
 }
@@ -522,7 +545,7 @@ function fkOpen(f,c){
 }
 window.addEventListener('afterprint',()=>document.body.classList.remove('pfk'));
 async function cetakNota(id){try{fkOpen(await call('fakturNota',pin,id))}catch(e){say(msgOf(e),true)}}
-$('#printLast').onclick=()=>{const s=(D.recent||[]).find(x=>!x.batal);s?cetakNota(s.id):say('Belum ada nota.',true)};
+$('#printLast').onclick=async()=>{await pending;const s=(D.recent||[]).find(x=>!x.batal);s?cetakNota(s.id):say('Belum ada nota.',true)};
 function fkForm(){return{nama:$('#fkNama').value,alamat:$('#fkAlamat').value,telp:$('#fkTelp').value,judul:$('#fkJudul').value,footer:$('#fkFooter').value,kertas:$('#fkKertas').value,harga:$('#fkHarga').checked,kota:$('#fkKota').value,transfer:$('#fkTransfer').value}}
 function fkFill(){const c=fkc();$('#fkNama').value=c.nama;$('#fkAlamat').value=c.alamat;$('#fkTelp').value=c.telp;$('#fkJudul').value=c.judul;$('#fkFooter').value=c.footer;$('#fkKertas').value=c.kertas;$('#fkHarga').checked=!!c.harga;$('#fkKota').value=c.kota||'';$('#fkTransfer').value=c.transfer||''}
 $('#fkPrev').onclick=()=>fkOpen({id:'CONTOH-001',tgl:'19/12/26 10:00',tgl2:'19.12.2026',note:'Barang diambil besok',pel:'Budi',lines:[{name:'Cat contoh 1 kg',qty:2,unit:'pail',price:50000},{name:'Kuas 2 inci',qty:-1,unit:'pcs',price:15000}],ongkir:10000,total:95000,cash:50000,bsi:0,sisa:45000},Object.assign({},FK0,fkForm()));
